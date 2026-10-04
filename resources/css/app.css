@@ -1,0 +1,30 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+@import '@fortawesome/fontawesome-free/css/all.min.css';
+
+@theme {
+    /* Marque */ 
+    --color-primary:#4662bf;
+    --color-secondary: #f97316;
+
+    /* Neutres */
+    --color-background: #f8fafc;
+    --color-surface: #ffffff;
+    --color-foreground: #0f172a;
+    --color-muted: #64748b;
+
+    /* États */
+    --color-success: #16a34a;
+    --color-danger: #dc2626;
+    --color-warning: #d97706;
+
+    /* Typographie */
+    --font-display: 'Archivo', sans-serif;
+    --font-sans: 'IBM Plex Sans', sans-serif;
+}
+
+@import '@fontsource/archivo/700.css';
+@import '@fontsource/archivo/600.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
