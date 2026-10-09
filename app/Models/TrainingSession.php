@@ -8,13 +8,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Models\Training;
 use App\Models\Trainer;
 use App\Models\Enrollment;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 
 class TrainingSession extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
-    protected  $fillable = ['training_id', 'trainer_id', 'start_date', 'end_date', 'max_participants', 'status'];
+    protected  $fillable = ['training_id', 'trainer_id', 'start_date', 'end_date', 'max_participants', 'status', 'deleted_at'];
 
     protected function casts(): array
     {
@@ -22,6 +23,7 @@ class TrainingSession extends Model
             'status' => TrainingSessionsStatus::class,
             'start_date' => 'datetime',
             'end_date' => 'datetime',
+            'deleted_at' => 'datetime',
         ];
     }
 

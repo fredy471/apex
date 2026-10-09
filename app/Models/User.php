@@ -14,7 +14,7 @@ use App\Models\Trainer;
 use App\Models\Student;
 use App\Models\Payment;
 
-#[Fillable(['name','email', 'password', 'is_active'])]
+#[Fillable(['first_name', 'last_name', 'phone', 'address', 'email', 'date_of_birth', 'password', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -31,6 +31,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'date_of_birth' => 'date',
             'is_active' => 'boolean',
         ];
     }

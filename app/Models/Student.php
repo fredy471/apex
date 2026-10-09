@@ -7,18 +7,19 @@ use Illuminate\Database\Eloquent\Model;
 use Override;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+
 class Student extends Model
 
 {
-    use SoftDeletes,HasFactory;
+    use SoftDeletes, HasFactory;
 
-    protected $fillable = ['user_id', 'created_by', 'date_of_birth'];
+    protected $fillable = ['user_id', 'created_by', 'deleted_at'];
 
     #[Override]
     protected function casts(): array
     {
         return [
-            'date_of_birth' => 'date'
+            'deleted_at' => 'datetime',
         ];
     }
 
@@ -54,9 +55,14 @@ class Student extends Model
         return $this->hasMany(EvaluationResult::class);
     }
 
-    // La demande publique d'origine, si elle a été convertie en ce Student
+
     public function registrationRequest()
     {
         return $this->hasOne(RegistrationRequest::class, 'converted_student_id');
+    }
+
+    public function payments()
+    {
+        return $this->hasManyThrough(Payment::class, Enrollment::class);
     }
 }

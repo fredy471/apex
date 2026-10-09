@@ -3,8 +3,8 @@
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 
 @theme {
-    /* Marque */ 
-    --color-primary:#4662bf;
+    /* Marque */
+    --color-primary: #4662bf;
     --color-secondary: #f97316;
 
     /* Neutres */

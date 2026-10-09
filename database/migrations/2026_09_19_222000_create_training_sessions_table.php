@@ -19,6 +19,7 @@ return new class extends Migration
             $table->datetime('end_date');
             $table->unsignedInteger('max_participants');
             $table->string('status');
+            $table->softDeletes();
             $table->timestamps();
         });
     }

@@ -21,7 +21,6 @@ class StudentSeeder extends Seeder
                 Student::factory()->create([
                     'user_id' => $user->id,
                     'created_by' => $admin->id,
-                    'date_of_birth' => fake()->dateTimeBetween('-35 years','-18 years'),
                 ]);
             });
     }

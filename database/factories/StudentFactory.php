@@ -21,8 +21,6 @@ class StudentFactory extends Factory
         return [
             'user_id' => User::factory(),
             'created_by' => User::factory(),
-            'date_of_birth' => fake()->dateTimeBetween('-35 years', '-18 years'),
-
         ];
     }
 }

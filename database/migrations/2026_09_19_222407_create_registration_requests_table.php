@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('last_name');
             $table->string('email');
             $table->string('phone');
+            $table->date('date_of_birth')->nullable();
             $table->string('address');
             $table->string('status');
             $table->foreignId('converted_student_id')->nullable()->constrained('students')->nullOnDelete();

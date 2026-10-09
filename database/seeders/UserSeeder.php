@@ -17,6 +17,9 @@ class UserSeeder extends Seeder
             'first_name' => 'Admin',
             'last_name' => 'Apex',
             'email' => 'admin@example.com',
+            'address' => '123 Admin Street',
+            'phone' => '1234567890',
+            'date_of_birth' => '1996-01-01',
             'password' => Hash::make('pass@1234'),
         ]);
         $admin->assignRole('admin');

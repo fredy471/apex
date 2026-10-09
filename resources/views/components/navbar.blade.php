@@ -15,7 +15,6 @@
                 <x-nav-link :active="request()->routeIs('contact.*')" href="{{ route('contact.create') }}">Contact</x-nav-link>
             </nav>
 
-            {{-- CTA + Burger --}}
             <div class="flex items-center gap-4">
                 <a href="{{ route('login') }}"
                     class="hidden sm:inline-flex items-center px-12 py-4 text-base font-bold tracking-weider text-white bg-primary hover:bg-transparent border hover:border-primary hover:text-primary">

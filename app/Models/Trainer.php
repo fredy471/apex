@@ -9,11 +9,19 @@ use App\Models\TrainingSession;
 use App\Models\Enrollment;
 use App\Models\User;
 
+
 class Trainer extends Model
 {
     use SoftDeletes, HasFactory;
 
-    protected $fillable = ['user_id', 'created_by', 'speciality'];
+    protected $fillable = ['user_id', 'created_by', 'speciality', 'deleted_at'];
+
+    protected function casts(): array
+    {
+        return [
+            'deleted_at' => 'datetime',
+        ];
+    }
 
     public function user()
     {
