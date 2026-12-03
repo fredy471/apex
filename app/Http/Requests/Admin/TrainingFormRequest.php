@@ -29,10 +29,12 @@ class TrainingFormRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
-            'duration' => ['required', 'integer', 'min:1'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'price' => ['required', 'numeric', 'min:0'],
             'status' => ['required', Rule::enum(TrainingStatus::class)],
+            'objectives' => ['required', 'array', 'min:1'],
+            'objectives.*.id' => ['nullable', 'integer', 'distinct', 'exists:objectives,id'],
+            'objectives.*.title' => ['required', 'string', 'max:255'],
         ];
     }
 
@@ -46,14 +48,15 @@ class TrainingFormRequest extends FormRequest
             'image.image' => 'Le fichier doit être une image.',
             'image.mimes' => 'Formats acceptés : JPG, PNG ou WebP.',
             'image.max' => 'L\'image ne doit pas dépasser 2 Mo.',
-            'duration.required' => 'La durée de la formation est requise.',
-            'duration.integer' => 'La durée doit être un nombre entier.',
-            'duration.min' => 'La durée doit être supérieure à 0.',
             'price.required' => 'Le prix de la formation est requis.',
             'price.numeric' => 'Le prix doit être un montant valide.',
             'price.min' => 'Le prix ne peut pas être négatif.',
             'status.required' => 'Le statut de la formation est requis.',
             'status.enum' => 'Le statut sélectionné est invalide.',
+            'objectives.*.title.required' => 'Chaque objectif est requis.',
+            'objectives.*.title.max' => 'Chaque objectif ne doit pas dépasser 255 caractères.',
+            'objectives.min' => 'Au moins un objectif est requis.',
+            'objectives.*.required' => 'Chaque objectif est requis.',
         ];
     }
 }

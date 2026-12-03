@@ -15,7 +15,7 @@ class TrainingSession extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected  $fillable = ['training_id', 'trainer_id', 'start_date', 'end_date', 'max_participants', 'status', 'deleted_at'];
+    protected  $fillable = ['training_id', 'trainer_id', 'start_date', 'end_date', 'max_participants', 'status'];
 
     protected function casts(): array
     {
@@ -67,22 +67,34 @@ class TrainingSession extends Model
     public function scopeAvailable($query)
     {
         return $query
-            ->where('status', TrainingSessionsStatus::OUVERTE)
+            ->where('status', TrainingSessionsStatus::EN_COURS)
             ->where(function ($query) {
                 $query->whereNull('max_participants')
-                    ->orWhereRaw('max_participants > (SELECT COUNT(*) FROM enrollments WHERE enrollments.training_session_id = training_sessions.id)');
-            })
-            ->where('start_date', '>', now());
+                    ->orWhereRaw("
+                        max_participants > (
+                        SELECT COUNT(*)
+                        FROM enrollments en
+                        WHERE en.training_session_id = training_sessions.id
+                        AND en.status = 'active'
+                    )
+                ");
+            });
     }
 
-    public function scopeUpcoming($query)
+
+    public function scopeUpcomingPublic($query)
     {
-        return $query
-            ->whereIn('status', [
-                TrainingSessionsStatus::PLANIFIE,
-                TrainingSessionsStatus::OUVERTE,
-            ])
-            ->where('start_date', '>', now())
+        return $query->where(function ($q) {
+            $q->where(function ($q) {
+                $q->where('status', TrainingSessionsStatus::A_VENIR)
+                    ->where('start_date', '>', now());
+            })
+
+                ->orWhere(function ($q) {
+                    $q->where('status', TrainingSessionsStatus::EN_COURS)
+                        ->where('end_date', '>=', now());
+                });
+        })
             ->orderBy('start_date');
     }
 }

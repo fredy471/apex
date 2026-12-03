@@ -20,8 +20,9 @@ return new class extends Migration
             $table->string('phone');
             $table->date('date_of_birth')->nullable();
             $table->string('address');
-            $table->string('status');
+            $table->string('status')->default('en_attente');
             $table->foreignId('converted_student_id')->nullable()->constrained('students')->nullOnDelete();
+            $table->unique(['email', 'training_session_id']);
             $table->timestamps();
         });
     }

@@ -1,13 +1,13 @@
 <?php
 
 namespace App\Models;
-
+use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Model;
 use App\Enums\PaymentMethod;
 
 class Payment extends Model
 {
-    protected $fillable = ['enrollment_id', 'amount', 'payment_date', 'payment_method', 'reference', 'created_by'];
+    protected $fillable = ['enrollment_id', 'amount', 'payment_date', 'payment_method', 'reference', 'status', 'created_by'];
 
     protected function casts(): array
     {
@@ -15,6 +15,7 @@ class Payment extends Model
             'amount' => 'decimal:2',
             'payment_date' => 'date',
             'payment_method' => PaymentMethod::class,
+            'status' => PaymentStatus::class,
         ];
     }
 

@@ -5,27 +5,73 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StudentFormRequest;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use App\Models\User;
 use App\Models\Student;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\DB;
+use App\Models\TrainingSession;
+use App\Enums\PaymentStatus;
+use App\Models\Enrollment;
+use App\Models\Training;
+use Illuminate\Http\Request;
 
 class StudentController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $students = Student::with('user')
+        $search = trim((string) $request->input('search', ''));
+        $trainingId = $request->input('training_id');
+        $enrollmentStatus = $request->input('status');
+
+        $students = Student::query()
+            ->with([
+                'user',
+                'session.training',
+                'payments' => fn($query) => $query->where('payments.status', PaymentStatus::VALIDE->value),
+            ])
             ->withCount('enrollments')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->whereHas('user', function ($userQuery) use ($search) {
+                    $like = '%' . $search . '%';
+                    $userQuery->where('first_name', 'like', $like)
+                        ->orWhere('last_name', 'like', $like)
+                        ->orWhere('email', 'like', $like)
+                        ->orWhereRaw("CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) LIKE ?", [$like]);
+                });
+            })
+            ->when(!empty($trainingId), function ($query) use ($trainingId) {
+                $query->whereHas('session', function ($sessionQuery) use ($trainingId) {
+                    $sessionQuery->where('training_id', $trainingId);
+                });
+            })
+            ->when(!empty($enrollmentStatus), function ($query) use ($enrollmentStatus) {
+                $query->whereHas('enrollments', function ($enrollmentQuery) use ($enrollmentStatus) {
+                    $enrollmentQuery->where('status', $enrollmentStatus);
+                });
+            })
             ->latest()
-            ->get();
-        return view('admin.students.index', compact('students'));
+            ->paginate(15)
+            ->withQueryString();
+
+        $trainings = Training::query()->orderBy('title')->get(['id', 'title']);
+
+        return view('admin.students.index', compact(
+            'students',
+            'trainings',
+            'search',
+            'trainingId',
+            'enrollmentStatus'
+        ));
     }
 
-
-    public function create(): View
+    public function create(TrainingSession $trainingSession): View
     {
-        return view('admin.students.create');
+        if (!TrainingSession::available()->where('id', $trainingSession->id)->exists()) {
+            abort(403, 'Oups! Cette session n’est plus disponible pour les inscriptions.');
+        }
+
+        return view('admin.students.create', compact('trainingSession'));
     }
 
     public function show(Student $student): View
@@ -33,17 +79,31 @@ class StudentController extends Controller
         $student->load([
             'user',
             'enrollments.trainingSession.training',
-            'payments',
+            'payments' => fn($query) => $query->where('payments.status', PaymentStatus::VALIDE->value),
         ]);
         return view('admin.students.show', compact('student'));
     }
 
-    public function store(StudentFormRequest $request): RedirectResponse
+    public function store(StudentFormRequest $request, TrainingSession $trainingSession): RedirectResponse
     {
         $validated = $request->validated();
 
         DB::beginTransaction();
+
         try {
+
+            // Verrouillage de la session pour éviter les inscriptions simultanées
+            $lockedSession = TrainingSession::whereKey($trainingSession->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Vérification de la disponibilité de la session
+            if (!TrainingSession::available()->whereKey($lockedSession->id)->exists()) {
+                DB::rollBack();
+
+                return back()->with('error', 'Cette session n’est plus disponible.');
+            }
+
             $user = User::create([
                 'first_name' => $validated['first_name'],
                 'last_name' => $validated['last_name'],
@@ -53,15 +113,27 @@ class StudentController extends Controller
                 'date_of_birth' => $validated['date_of_birth'],
                 'password' => bcrypt('defaultpassword'),
             ]);
+
+            // Création du profil étudiant
             $student = Student::create([
                 'user_id' => $user->id,
                 'created_by' => auth()->id(),
-                'training_session_id' => $validated['training_session_id'],
+            ]);
+
+            // Création de l'inscription
+            $student->enrollments()->create([
+                'training_session_id' => $lockedSession->id,
             ]);
 
             DB::commit();
-            Log::info('Nouvel étudiant créé', ['student_id' => $student->id]);
+
+            Log::info('Nouvel étudiant créé', [
+                'student_id' => $student->id,
+            ]);
+
+            return back()->with('success', 'L’étudiant a été créé avec succès.');
         } catch (\Throwable $e) {
+
             DB::rollBack();
 
             Log::error('Erreur lors de la création de l’étudiant', [
@@ -72,10 +144,6 @@ class StudentController extends Controller
 
             return back()->with('error', 'Une erreur est survenue lors de la création. Veuillez réessayer.');
         }
-
-        return redirect()
-            ->route('admin.students.index')
-            ->with('success', 'L’étudiant a été créé avec succès.');
     }
 
     public function destroy(Student $student): RedirectResponse

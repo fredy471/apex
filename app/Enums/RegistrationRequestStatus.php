@@ -8,7 +8,7 @@ enum RegistrationRequestStatus: string
     case TRAITEE='traitee';
     case REJETEE='rejetee';
 
-    public function labels(): string
+    public function label(): string
     {
         return match($this) {
             self::EN_ATTENTE=> 'En attente',

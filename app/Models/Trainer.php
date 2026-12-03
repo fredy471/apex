@@ -14,7 +14,7 @@ class Trainer extends Model
 {
     use SoftDeletes, HasFactory;
 
-    protected $fillable = ['user_id', 'created_by', 'speciality', 'deleted_at'];
+    protected $fillable = ['user_id', 'created_by', 'speciality'];
 
     protected function casts(): array
     {

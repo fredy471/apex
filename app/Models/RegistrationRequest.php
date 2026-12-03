@@ -10,7 +10,7 @@ use Override;
 class RegistrationRequest extends Model
 {
     use HasFactory;
-    protected $fillable = ['training_session_id', 'first_name', 'last_name', 'email', 'phone', 'address', 'status', 'date_of_birth', 'converted_student_id'];
+    protected $fillable = ['training_session_id', 'user_id', 'first_name', 'last_name', 'email', 'phone', 'address', 'status', 'rejection_reason', 'processed_at', 'date_of_birth', 'converted_student_id'];
 
     #[Override]
     protected function casts()
@@ -18,11 +18,12 @@ class RegistrationRequest extends Model
         return [
             'date_of_birth' => 'date:Y-m-d',
             'status' => RegistrationRequestStatus::class,
+            'processed_at' => 'datetime',
         ];
     }
     public function trainingSession()
     {
-        return $this->belongsTo(trainingSession::class);
+        return $this->belongsTo(TrainingSession::class);
     }
 
     public function convertedStudent()

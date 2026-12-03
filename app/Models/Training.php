@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -7,6 +6,7 @@ use App\Enums\TrainingStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Models\TrainingSession;
 use App\Models\User;
+use App\Models\Enrollment;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -14,7 +14,7 @@ class Training extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = ['title', 'description', 'image', 'price', 'status', 'created_by', 'deleted_at'];
+    protected $fillable = ['title', 'description', 'image', 'price', 'status', 'created_by'];
 
     protected function casts(): array
     {
@@ -51,5 +51,15 @@ class Training extends Model
     public function trainingSessions()
     {
         return $this->hasMany(TrainingSession::class);
+    }
+
+    public function objectives()
+    {
+        return $this->hasMany(Objective::class)->orderBy('order');
+    }
+
+    public function enrollments()
+    {
+        return $this->hasManyThrough( Enrollment::class, TrainingSession::class);
     }
 }

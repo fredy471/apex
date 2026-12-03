@@ -22,13 +22,6 @@ $nextSession = $training->trainingSessions->first();
                 </svg>
             </div>
             @endif
-
-            {{-- Badge Catégorie / Programme clé --}}
-            <div class="absolute top-4 left-4">
-                <span class="inline-flex items-center rounded-full bg-white/90 backdrop-blur-md px-3.5 py-1 text-[11px] font-bold text-slate-900 shadow-sm uppercase tracking-wider">
-                    Développement
-                </span>
-            </div>
         </div>
 
         {{-- Titre & Description --}}
@@ -74,8 +67,8 @@ $nextSession = $training->trainingSessions->first();
                     </svg>
                 </div>
                 <div>
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Places restantes</p>
-                    <p class="font-semibold text-slate-700">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-secondary">Places restantes</p>
+                    <p class="font-semibold text-secondary">
                         {{ $nextSession ? $nextSession->max_participants . ' places' : 'N/A' }}
                     </p>
                 </div>
@@ -91,7 +84,16 @@ $nextSession = $training->trainingSessions->first();
                     <span class="text-xs font-semibold text-slate-500">FCFA</span>
                 </span>
             </div>
-
+            @if(auth()->check() && auth()->user()->hasRole('student'))
+            <a href="{{ route('student.trainings.show', $training) }}"
+                class="group/link inline-flex items-center gap-1.5 text-xs font-bold text-primary transition-colors hover:text-primary/80">
+                Voir les détails
+                <svg class="h-3.5 w-3.5 transition-transform duration-200 group-hover/link:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                    <polyline points="12 5 19 12 12 19" />
+                </svg>
+            </a>
+            @else
             <a href="{{ route('formations.show', $training->id) }}"
                 class="group/link inline-flex items-center gap-1.5 text-xs font-bold text-primary transition-colors hover:text-primary/80">
                 Voir les détails
@@ -100,6 +102,7 @@ $nextSession = $training->trainingSessions->first();
                     <polyline points="12 5 19 12 12 19" />
                 </svg>
             </a>
+            @endif
         </div>
     </div>
 

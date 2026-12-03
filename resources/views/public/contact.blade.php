@@ -42,7 +42,7 @@
                     <a href="mailto:fredyaurel16@gmail.com"
                         class="inline-flex items-center gap-2 text-slate-800 font-semibold text-sm hover:text-primary transition-colors">
                         <i class="fa-solid fa-envelope text-primary"></i>
-                        <span>contact@apex-formation.com</span>
+                        <span>apexformation@gmail.com</span>
                     </a>
                 </div>
             </div>

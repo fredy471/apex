@@ -24,13 +24,14 @@ class RegistrationFormRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'training_session_id' => ['required', 'exists:training_sessions,id'],
+            'training_session_id' => ['nullable','exists:training_sessions,id'],
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['required', 'string', 'max:20'],
             'address' => ['nullable', 'string', 'max:255'],
             'date_of_birth' => ['required', 'date', 'date_format:Y-m-d', 'before:today'],
+            'full' => ['nullable', 'string', 'max"255'],
         ];
     }
 
@@ -38,11 +39,10 @@ class RegistrationFormRequest extends FormRequest
     public function prepareForValidation()
     {
         $this->merge([
+            "first_name" => trim($this->first_name),
+            "last_name" => trim($this->last_name),
             'email' => strtolower(trim($this->email)),
-            'first_name' => trim($this->first_name),
-            'last_name' => trim($this->last_name),
             'phone' => trim($this->phone),
-            'address' => trim($this->address),
         ]);
     }
 
@@ -50,7 +50,6 @@ class RegistrationFormRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'training_session_id.required' => 'Veuillez sélectionner une session de formation.',
             'training_session_id.exists' => 'La session de formation sélectionnée est invalide.',
             'first_name.required' => 'Votre prénom est requis.',
             'last_name.required' => 'Votre nom est requis.',

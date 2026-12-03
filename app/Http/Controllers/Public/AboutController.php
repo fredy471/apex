@@ -14,7 +14,7 @@ class AboutController extends Controller
 
     public function faq(): View
     {
-         return view('public.home');
+         return view('public.faq');
     }
 
 }

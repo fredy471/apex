@@ -34,14 +34,18 @@ class TrainingController extends Controller
     public function show(Training $training): View
     {
         $training->load([
+            'objectives',
             'trainingSessions' => function ($query) {
-                $query->upcoming();
+                $query->upcomingPublic()
+                ->with('trainer.user')
+                ->withCount('enrollments');
             },
         ]);
+        $nextSession = $training->trainingSessions->first();
 
         return view(
             'public.formations.show',
-            compact('training')
+            compact('training', 'nextSession')
         );
     }
 }

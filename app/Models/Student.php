@@ -13,7 +13,7 @@ class Student extends Model
 {
     use SoftDeletes, HasFactory;
 
-    protected $fillable = ['user_id', 'created_by', 'deleted_at'];
+    protected $fillable = ['user_id', 'created_by'];
 
     #[Override]
     protected function casts(): array
@@ -38,7 +38,7 @@ class Student extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function session()
+    public function sessions()
     {
         return $this->belongsToMany(TrainingSession::class, 'enrollments')
             ->withPivot(['id', 'status', 'enrolled_at'])
@@ -54,7 +54,6 @@ class Student extends Model
     {
         return $this->hasMany(EvaluationResult::class);
     }
-
 
     public function registrationRequest()
     {

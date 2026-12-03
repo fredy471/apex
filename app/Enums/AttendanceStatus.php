@@ -8,7 +8,7 @@ enum AttendanceStatus: string
     case ABSENT = 'absent';
     case RETARD = 'retard';
 
-    public function labels(): string
+    public function label(): string
     {
         return match($this){
             'PRESENT' => 'Présent',

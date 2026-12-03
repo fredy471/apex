@@ -16,17 +16,73 @@ use App\Http\Requests\Admin\TrainerFormRequest;
 
 class TrainerController extends Controller
 {
-    public function index(): View
+
+    public function index(Request $request): View
     {
-        $trainers = Trainer::with('user')
+        $search = trim((string) $request->input('search', ''));
+        $status = $request->input('status', 'active'); // 'active', 'inactive', 'all'
+        $minSessions = $request->input('min_sessions');
+
+        $trainers = Trainer::query()
+            ->with('user')
             ->withCount('sessions')
-            ->whereHas('user', function($q) { 
-                $q->where('is_active', true);
+            ->when($status === 'active', function ($query) {
+                $query->whereHas('user', fn($q) => $q->where('is_active', true));
             })
+            ->when($status === 'inactive', function ($query) {
+                $query->whereHas('user', fn($q) => $q->where('is_active', false));
+            })
+            ->when($search !== '', function ($query) use ($search) {
+                $like = '%' . $search . '%';
+                $query->where(function ($subQuery) use ($like) {
+                    $subQuery->whereHas('user', function ($userQuery) use ($like) {
+                        $userQuery->where('first_name', 'like', $like)
+                            ->orWhere('last_name', 'like', $like)
+                            ->orWhere('email', 'like', $like)
+                            ->orWhereRaw("CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) LIKE ?", [$like]);
+                    })
+                        ->orWhere('speciality', 'like', $like)
+                        ->orWhere('speciality', 'like', $like);
+                });
+            })
+            ->when(!empty($minSessions) && is_numeric($minSessions), function ($query) use ($minSessions) {
+                $query->has('sessions', '>=', (int) $minSessions);
+            })
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.trainers.index', compact(
+            'trainers',
+            'search',
+            'status',
+            'minSessions'
+        ));
+    }
+
+    public function show(Trainer $trainer): View
+    {
+        $trainer->load('user', 'creator');
+
+        $trainer->sessions()
+            ->with('training')
+            ->withCount('attendanceSessions')
             ->latest()
             ->get();
 
-        return view('admin.trainers.index', compact('trainers'));
+        $sessions = $trainer->sessions()
+            ->with('training')
+            ->withCount('attendanceSessions')
+            ->latest()
+            ->get();
+
+        return view('admin.trainers.show', compact('trainer', 'sessions'));
+    }
+
+    public function handle(): RedirectResponse
+    {
+        $trainersDisplaying = Trainer::with('user')
+            ->where('speciality', '=', '')->get();
     }
 
     public function create(): View

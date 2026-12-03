@@ -13,72 +13,164 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
 use App\Models\Enrollment;
+use App\Models\TrainingSession;
 use App\Enums\RegistrationRequestStatus;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\RegistrationRequestApproved;
+use App\Mail\RegistrationRequestRejected;
 
 
 class RegistrationController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $waiting = RegistrationRequest::where('status', 'en_attente')->get();
-        $validated = RegistrationRequest::where('status', 'validée')->get();
-        $rejected = RegistrationRequest::where('status', 'rejetée')->get();
+        $query = RegistrationRequest::with('trainingSession.training')->latest();
 
-        return view('admin.registrations.index', compact('waiting', 'validated', 'rejected'));
+        // Filtre par statut
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        // Recherche par nom, prénom ou email
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('first_name', 'like', "%{$search}%")
+                    ->orWhere('last_name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        $requests = $query->paginate(10);
+
+        // Calcul des indicateurs pour les cartes du haut
+        $totalRequests = RegistrationRequest::count();
+        $pendingCount = RegistrationRequest::where('status', RegistrationRequestStatus::EN_ATTENTE->value)->count();
+        $processedCount = RegistrationRequest::where('status', RegistrationRequestStatus::TRAITEE->value)->count();
+        $rejectedCount = RegistrationRequest::where('status', RegistrationRequestStatus::REJETEE->value)->count();
+
+        return view('admin.registration-requests.index', compact(
+            'requests',
+            'totalRequests',
+            'pendingCount',
+            'processedCount',
+            'rejectedCount'
+        ));
     }
 
-    public function show(RegistrationRequest $registration): View
-    {
-        return view('admin.registrations.show', compact('registration'));
-    }
+
 
 
     public function approve(RegistrationRequest $registrationRequest): RedirectResponse
     {
-        if ($registrationRequest->status !== RegistrationRequestStatus::EN_ATTENTE) {
-            return back()->with('error', 'Cette demande a déjà été traitée.');
-        }
-
         try {
-            DB::transaction(function () use ($registrationRequest, &$user, &$student) {
+            $user = null;
+            $student = null;
 
-                $user = User::where('email', $registrationRequest->email)->first();
+            $result = DB::transaction(function () use ($registrationRequest, &$user, &$student) {
+
+                // Verrouillage de la demande
+                $registration = RegistrationRequest::whereKey($registrationRequest->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($registration->status !== RegistrationRequestStatus::EN_ATTENTE) {
+                    return 'already_processed';
+                }
+
+                // Verrouillage de la session
+                $session = TrainingSession::whereKey($registration->training_session_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                // Vérification de la disponibilité
+                if (!TrainingSession::available()
+                    ->whereKey($session->id)
+                    ->exists()) {
+                    return 'full';
+                }
+
+                // Récupération du tarif actuel de la formation
+                $training = $session->training()
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                // Recherche de l'utilisateur
+                $user = User::where('email', $registration->email)->first();
+
+                $isNew = false;
 
                 if (!$user) {
-                    $tempPassword = Str::random(8);
-
                     $user = User::create([
-                        'first_name' => $registrationRequest->first_name,
-                        'last_name' => $registrationRequest->last_name,
-                        'email' => $registrationRequest->email,
-                        'phone' => $registrationRequest->phone,
-                        'address' => $registrationRequest->address,
-                        'date_of_birth' => $registrationRequest->date_of_birth,
-                        'password' => Hash::make($tempPassword),
+                        'first_name' => $registration->first_name,
+                        'last_name' => $registration->last_name,
+                        'email' => $registration->email,
+                        'phone' => $registration->phone,
+                        'address' => $registration->address,
+                        'date_of_birth' => $registration->date_of_birth,
+                        'password' => Hash::make(Str::random(20)),
                     ]);
 
                     $user->assignRole('student');
 
-                    // TODO : notifier l'utilisateur pour définir son mot de passe.
+                    $isNew = true;
                 }
 
+                if (!$user->hasRole('student')) {
+                    $user->assignRole('student');
+                }
+
+                // Création ou récupération de l'étudiant
                 $student = Student::firstOrCreate(
                     ['user_id' => $user->id],
+                    ['created_by' => auth()->id()]
+                );
+
+                // Création de l'inscription avec le tarif actuel
+                Enrollment::firstOrCreate(
                     [
-                        'created_by' => auth()->id(),
+                        'student_id' => $student->id,
+                        'training_session_id' => $session->id,
+                    ],
+                    [
+                        'amount' => $training->price,
                     ]
                 );
 
-                Enrollment::firstOrCreate([
-                    'student_id' => $student->id,
-                    'training_session_id' => $registrationRequest->training_session_id,
-                ]);
-
-                $registrationRequest->update([
+                // Mise à jour de la demande
+                $registration->update([
                     'status' => RegistrationRequestStatus::TRAITEE,
                     'converted_student_id' => $student->id,
+                    'user_id' => $user->id,
+                    'processed_at' => now(),
                 ]);
+
+                $url = $isNew
+                    ? route('password.reset', [
+                        'token' => Password::broker()->createToken($user),
+                        'email' => $user->email,
+                    ])
+                    : route('login');
+
+                Mail::to($user->email)->queue(
+                    new RegistrationRequestApproved($registration, $url, $isNew)
+                );
+
+                return 'approved';
             });
+
+            if ($result === 'already_processed') {
+                return back()->with('error', 'Cette demande a déjà été traitée.');
+            }
+
+            if ($result === 'full') {
+                return back()->with(
+                    'error',
+                    'Cette session de formation a déjà atteint l’effectif attendu et n’est plus disponible. Veuillez la rejeter.'
+                );
+            }
 
             Log::info('Demande d’inscription approuvée', [
                 'registration_request_id' => $registrationRequest->id,
@@ -86,6 +178,7 @@ class RegistrationController extends Controller
                 'student_id' => $student->id,
             ]);
         } catch (\Throwable $e) {
+
             Log::error('Erreur lors du processus d’approbation de la demande', [
                 'registration_request_id' => $registrationRequest->id,
                 'message' => $e->getMessage(),
@@ -99,27 +192,35 @@ class RegistrationController extends Controller
             );
         }
 
-        return redirect()
-            ->route('admin.registration-requests.index')
-            ->with('success', 'La demande a été approuvée avec succès.');
+        return back()->with('success', 'La demande a été approuvée avec succès.');
     }
 
 
-    public function disapprove(RegistrationRequest $registrationRequest): RedirectResponse
-    {
-        if ($registrationRequest->status !== RegistrationRequestStatus::EN_ATTENTE) {
-            return back()->with('error', 'Cette demande a déjà été traitée.');
-        }
-        $fullname = "{$registrationRequest->first_name} {$registrationRequest->last_name}";
-        try {
-            $registrationRequest->update([
-                'status' => RegistrationRequestStatus::REJETEE,
-            ]);
 
-            Log::info('Demande d’inscription rejetée', [
-                'registration_request_id' => $registrationRequest->id,
-                'fullname' => $fullname,
-            ]);
+    public function disapprove(Request $request, RegistrationRequest $registrationRequest): RedirectResponse
+    {
+        $data = $request->validate(['reason' => 'nullable|string|max:500']);
+
+        try {
+            $result = DB::transaction(function () use ($registrationRequest, $data) {
+                $registration = RegistrationRequest::whereKey($registrationRequest->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($registration->status !== RegistrationRequestStatus::EN_ATTENTE) {
+                    return 'already_processed';
+                }
+
+                $registration->update([
+                    'status' => RegistrationRequestStatus::REJETEE,
+                    'rejection_reason' => $data['reason'] ?? null,
+                    'processed_at' => now(),
+                ]);
+
+                Mail::to($registration->email)->queue(new RegistrationRequestRejected($registration));
+
+                return 'rejected';
+            });
         } catch (\Throwable $e) {
             Log::error('Erreur lors du rejet de la demande', [
                 'registration_request_id' => $registrationRequest->id,
@@ -128,11 +229,19 @@ class RegistrationController extends Controller
                 'line' => $e->getLine(),
             ]);
 
-            return back()->with('error','Une erreur est survenue lors du rejet de la demande. Veuillez réessayer.');
+            return back()->with('error', 'Une erreur est survenue lors du rejet de la demande. Veuillez réessayer.');
         }
 
-        return redirect()
-            ->route('admin.registration-requests.index')
-            ->with('success', "La demande de {$fullname} a été rejetée.");
+        if ($result === 'already_processed') {
+            return back()->with('error', 'Cette demande a déjà été traitée.');
+        }
+
+        $fullname = "{$registrationRequest->first_name} {$registrationRequest->last_name}";
+        Log::info('Demande d’inscription rejetée', [
+            'registration_request_id' => $registrationRequest->id,
+            'fullname' => $fullname,
+        ]);
+
+        return back()->with('success', "La demande de {$fullname} a été rejetée.");
     }
 }
