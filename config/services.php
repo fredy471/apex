@@ -40,6 +40,7 @@ return [
         'api_key' => env('FEEXPAY_API_KEY'),
         'mode' => env('FEEXPAY_MODE', 'SANDBOX'),
         'callback_url' => env('FEEXPAY_CALLBACK_URL'),
+        'webhook_secret' => env('FEEXPAY_WEBHOOK_SECRET'),
     ],
 
 ];

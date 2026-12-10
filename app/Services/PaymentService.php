@@ -38,19 +38,19 @@ class PaymentService
                 throw new \DomainException('Le montant doit être supérieur à zéro.');
             }
             if ($amount > $balance->remaining()) {                                   // règle 5
-                throw new \DomainException('Le montant dépasse le solde restant ('.number_format($balance->remaining(), 0, ',', ' ').' FCFA).');
+                throw new \DomainException('Le montant dépasse le solde restant (' . number_format($balance->remaining(), 0, ',', ' ') . ' FCFA).');
             }
             if ($amount < $balance->minimumNext()) {                                 // règles 2 et 3
-                throw new \DomainException('Le premier paiement doit être d\'au moins '.number_format($balance->minimumNext(), 0, ',', ' ').' FCFA (50 % du montant total).');
+                throw new \DomainException('Le premier paiement doit être d\'au moins ' . number_format($balance->minimumNext(), 0, ',', ' ') . ' FCFA (50 % du montant total).');
             }
 
             return Payment::query()->forceCreate([
                 'enrollment_id' => $locked->id,
                 'amount' => $amount,
                 'status' => PaymentStatus::EN_ATTENTE,
-                'payment_method' => PaymentMethod::MOBILE_MONEY,   // adaptez au nom réel du cas de votre enum
+                'payment_method' => PaymentMethod::MOBILE_MONEY,
                 'reference' => (string) Str::uuid(),
-                'payment_date' => today(),                     // remplacée à la confirmation
+                'payment_date' => today(),
             ]);
         });
     }
@@ -62,8 +62,9 @@ class PaymentService
             return $payment;                                   // règle 8 : déjà traité
         }
 
-        // La référence rapportée par le navigateur n'est qu'une piste à vérifier auprès de FeexPay
-        $reference = $payment->feexpay_reference ?: $reportedReference;
+        // La référence la plus récente (notification signée, retour du navigateur) passe avant l'ancienne :
+        // l'étudiant peut retenter dans le modal, ce qui crée une nouvelle transaction FeexPay
+        $reference = $reportedReference ?: $payment->feexpay_reference;
 
         if (! $reference) {
             return $payment;
@@ -94,10 +95,10 @@ class PaymentService
                         'feexpay_reference' => $reference,
                     ]);
 
-                    return tap($locked, fn ($p) => $p->forceFill(['status' => PaymentStatus::REJETE, 'feexpay_reference' => $reference])->save());
+                    return tap($locked, fn($p) => $p->forceFill(['status' => PaymentStatus::REJETE, 'feexpay_reference' => $reference])->save());
                 }
 
-                return tap($locked, fn ($p) => $p->forceFill([
+                return tap($locked, fn($p) => $p->forceFill([
                     'status' => PaymentStatus::VALIDE,
                     'feexpay_reference' => $reference,
                     'payment_date' => today(),
@@ -117,7 +118,10 @@ class PaymentService
         $payment = $this->confirm($payment);
 
         if ($payment->status === PaymentStatus::EN_ATTENTE && $payment->created_at->lt(now()->subMinutes(30))) {
-            $payment->forceFill(['status' => PaymentStatus::REJETE])->save();   // fenêtre de paiement expirée
+            $payment->forceFill(['status' => PaymentStatus::REJETE])->save();
+            Log::warning('Paiement expiré sans confirmation : vérifier dans le tableau de bord FeexPay qu\'aucun argent n\'a été encaissé', [
+                'payment_id' => $payment->id,
+            ]);
         }
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Payment;
 use Feexpay\FeexpayPhp\FeexpayClass;
+use Illuminate\Http\Request;
 
 class FeexPayService
 {
@@ -15,6 +16,38 @@ class FeexPayService
             $callbackUrl,
             config('services.feexpay.mode', 'SANDBOX'),
         );
+    }
+
+    /** Vérifie la signature d'une notification, selon la méthode officielle de FeexPay. */
+    public function isValidWebhook(Request $request): bool
+    {
+        $secret = (string) config('services.feexpay.webhook_secret');
+        $timestamp = (string) $request->header('X-FeexPay-Timestamp');
+        $deliveryId = (string) $request->header('X-FeexPay-Delivery-Id');
+        $header = (string) $request->header('X-FeexPay-Signature');
+
+        // Sans clé configurée ou sans un des en-têtes, on refuse : une clé vide donnerait une signature prévisible
+        if ($secret === '' || $deliveryId === '' || $header === '' || ! is_numeric($timestamp)) {
+            return false;
+        }
+
+        // Notification trop ancienne (ou horloge très décalée) : refus, pour empêcher le rejeu
+        if (abs(time() - (float) $timestamp) > 300) {
+            return false;
+        }
+
+        // Le corps doit être brut : jamais un JSON décodé puis réencodé
+        $expected = hash_hmac('sha256', $timestamp . '.' . $deliveryId . '.' . $request->getContent(), $secret);
+
+        foreach (explode(',', $header) as $entry) {
+            $candidate = preg_replace('/^v1=/', '', trim($entry));
+
+            if (hash_equals($expected, $candidate)) {   // comparaison en temps constant
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** HTML du bouton pour ce paiement. init() écrit directement dans la sortie : on la capture. */

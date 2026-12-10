@@ -8,38 +8,109 @@ use App\Models\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use App\Models\Enrollment;
+use App\Services\EnrollmentBalance;
+use App\Services\FeexPayService;
+use App\Services\PaymentService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
 
 class PaymentController extends Controller
 {
-    public function index(Request $request): View
+    public function create(Request $request, string $course): View|RedirectResponse
+    {
+        $enrollment = $this->enrollment($request, $course);
+
+        // Un paiement est déjà en cours : on y retourne au lieu d'en refuser un second
+        $pending = $enrollment->payments()->where('status', PaymentStatus::EN_ATTENTE->value)->latest('id')->first();
+
+        if ($pending) {
+            return redirect()->route('student.payments.show', $pending->id);
+        }
+
+        $enrollment->load('trainingSession.training');
+
+        return view('student.payments.create', [
+            'enrollment' => $enrollment,
+            'balance' => EnrollmentBalance::of($enrollment),
+        ]);
+    }
+
+    public function store(Request $request, string $course, PaymentService $payments): RedirectResponse
+    {
+        $enrollment = $this->enrollment($request, $course);   // jamais d'identifiant d'inscription pris dans la requête
+
+        $data = $request->validate(['amount' => ['required', 'integer', 'min:1']]);   // le seul champ libre
+
+        try {
+            $payment = $payments->start($enrollment, (int) $data['amount']);
+        } catch (\DomainException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('student.payments.show', $payment->id);
+    }
+
+    public function show(Request $request, string $payment, FeexPayService $feexpay): View
+    {
+        $payment = $this->ownPayment($request, $payment)->load('enrollment.trainingSession.training');
+
+        $buttonHtml = $payment->status === PaymentStatus::EN_ATTENTE
+            ? $feexpay->buttonHtml(
+                $payment,
+                'feexpay-button',
+                route('student.payments.return', $payment->id),
+                route('student.payments.failed', $payment->id),
+            )
+            : null;
+
+        return view('student.payments.show', compact('payment', 'buttonHtml'));
+    }
+
+    /** Interrogée toutes les 5 secondes par la page d'attente. */
+    public function status(Request $request, string $payment, PaymentService $payments): JsonResponse
+    {
+        $result = $payments->confirm($this->ownPayment($request, $payment));
+
+        return response()->json(['status' => $result->status->value]);
+    }
+
+    /** Retour du navigateur après paiement : ce qu'il transmet n'est qu'une piste, la preuve vient de FeexPay. */
+    public function returned(Request $request, string $payment, PaymentService $payments): RedirectResponse
+    {
+        Log::info('Retour FeexPay (succès)', ['query' => $request->query()]);   // temporaire : découvrir les paramètres réels
+
+        $model = $this->ownPayment($request, $payment);
+        $reference = $request->query('reference');                               // À CONFIRMER : nom réel du paramètre
+
+        $payments->confirm($model, is_string($reference) ? $reference : null);
+
+        return redirect()->route('student.payments.show', $model->id);
+    }
+
+    public function failed(Request $request, string $payment): RedirectResponse
+    {
+        Log::info('Retour FeexPay (échec)', ['query' => $request->query()]);
+
+        return redirect()->route('student.payments.show', $this->ownPayment($request, $payment)->id)
+            ->with('error', 'Le paiement n\'a pas abouti. Vous pouvez réessayer.');
+    }
+
+    /** L'inscription d'un autre étudiant donne une 404, sans révéler que l'identifiant existe. */
+    private function enrollment(Request $request, string $id): Enrollment
     {
         $student = $request->user()->student;
         abort_unless($student, 403);
 
-        // Paiements des inscriptions de CET étudiant, sans jointure : pas d'ambiguïté
-        // entre payments.amount / enrollments.amount ni entre les deux colonnes status
-        $ownPayments = fn() => Payment::query()
-            ->whereHas('enrollment', fn($q) => $q->where('student_id', $student->id));
+        return $student->enrollments()->active()->findOrFail($id);
+    }
 
-        $payments = $ownPayments()
-            ->with([
-                'enrollment.trainingSession' => fn($q) => $q->withTrashed(),
-                'enrollment.trainingSession.training' => fn($q) => $q->withTrashed(),
-            ])
-            ->orderByDesc('payment_date')
-            ->orderByDesc('id')
-            ->paginate(15);
+    private function ownPayment(Request $request, string $id): Payment
+    {
+        $student = $request->user()->student;
+        abort_unless($student, 403);
 
-        // Total par statut, calculé en une requête
-        $totals = $ownPayments()
-            ->select('status', DB::raw('SUM(amount) AS total'))
-            ->groupBy('status')
-            ->pluck('total', 'status');
-
-        return view('student.payments.index', [
-            'payments' => $payments,
-            'validated' => (int) ($totals[PaymentStatus::VALIDE->value] ?? 0),
-            'pending' => (int) ($totals[PaymentStatus::EN_ATTENTE->value] ?? 0),
-        ]);
+        return Payment::whereHas('enrollment', fn($q) => $q->where('student_id', $student->id))->findOrFail($id);
     }
 }

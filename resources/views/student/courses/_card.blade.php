@@ -194,8 +194,14 @@ $remaining = (int) ($s['remaining'] ?? 0);
     {{-- Action principale --}}
     <a href="{{ route('student.courses.show', $enrollment) }}"
         aria-label="Suivre le cours {{ $training?->title }}"
-        class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary/90">
+        class=" group mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary/90">
         <span>Voir les details</span>
         <i class="fa-solid fa-arrow-right text-[11px] transition-transform duration-200 group-hover:translate-x-0.5"></i>
     </a>
+    @if ($s['remaining'] > 0)
+    <a href="{{ route('student.payments.create', $enrollment->id) }}"
+        class="mt-2 inline-block rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">
+        Payer
+    </a>
+    @endif
 </article>

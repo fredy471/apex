@@ -145,8 +145,16 @@ Route::middleware(['auth', 'role:student'])
         // Route::get('record', [StudentRecordController::class, 'download'])->name('record.download');
         Route::resource('courses', StudentCourseController::class)->only(['index', 'show']);
         Route::get('payments', [\App\Http\Controllers\Student\PaymentController::class, 'index'])->name('payments.index');
+
+
+        Route::get('courses/{course}/pay', [PaymentController::class, 'create'])->whereNumber('course')->name('payments.create');
+        Route::post('courses/{course}/pay', [PaymentController::class, 'store'])->whereNumber('course')->name('payments.store');
+        Route::get('payments/{payment}', [PaymentController::class, 'show'])->whereNumber('payment')->name('payments.show');
+        Route::get('payments/{payment}/status', [PaymentController::class, 'status'])->whereNumber('payment')->middleware('throttle:30,1')->name('payments.status');
+        Route::get('payments/{payment}/return', [PaymentController::class, 'returned'])->whereNumber('payment')->name('payments.return');
+        Route::get('payments/{payment}/failed', [PaymentController::class, 'failed'])->whereNumber('payment')->name('payments.failed');
     });
 
-Route::post('/webhooks/feexpay', [PaymentController::class, 'webhook'])
-    ->name('webhooks.feexpay');
+Route::post('webhooks/feexpay', \App\Http\Controllers\Webhooks\FeexPayWebhookController::class)
+    ->middleware('throttle:120,1')->name('webhooks.feexpay');
 require __DIR__ . '/auth.php';
