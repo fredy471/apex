@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Payment;
+use Feexpay\FeexpayPhp\FeexpayClass;
+
+class FeexPayService
+{
+    private function client(string $callbackUrl): FeexpayClass
+    {
+        return new FeexpayClass(
+            config('services.feexpay.shop_id'),
+            config('services.feexpay.api_key'),
+            $callbackUrl,
+            config('services.feexpay.mode', 'SANDBOX'),
+        );
+    }
+
+    /** HTML du bouton pour ce paiement. init() écrit directement dans la sortie : on la capture. */
+    public function buttonHtml(Payment $payment, string $containerId, string $successUrl, string $errorUrl): string
+    {
+        $client = $this->client($successUrl);
+
+        try {
+            $client->error_callback_url = $errorUrl;   // facultatif : sans effet si la propriété n'est pas accessible
+        } catch (\Error) {
+        }
+
+        ob_start();
+
+        try {
+            // Valeurs fabriquées par nous (entier, UUID, libellé fixe) : insérées sans échappement dans le JavaScript
+            $client->init((int) $payment->amount, $containerId, false, '', 'Frais de formation', $payment->reference);
+        } finally {
+            $html = (string) ob_get_clean();
+        }
+
+        return $html;
+    }
+
+    /** Retourne ['state' => 'successful'|'failed'|'pending', 'amount' => ?int]. Dans le doute : « pending ». */
+    public function getPaymentStatus(string $reference): array
+    {
+        try {
+            $raw = $this->client(url('/'))->getPaiementStatus($reference);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return ['state' => 'pending', 'amount' => null];
+        }
+
+        if (! is_array($raw)) {
+            return ['state' => 'pending', 'amount' => null];
+        }
+
+        return [
+            'state' => match (strtoupper((string) ($raw['status'] ?? ''))) {
+                'SUCCESSFUL' => 'successful',
+                'FAILED' => 'failed',
+                default => 'pending',
+            },
+            'amount' => isset($raw['amount']) && is_numeric($raw['amount']) ? (int) $raw['amount'] : null,
+        ];
+    }
+}

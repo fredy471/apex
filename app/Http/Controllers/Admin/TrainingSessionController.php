@@ -158,7 +158,7 @@ class TrainingSessionController extends Controller
     {
         $validated = $request->validated();
         $validated['training_id'] = $training->id;
-        $validated['status'] = TrainingSessionsStatus::EN_COURS->value;
+        // $validated['status'] = TrainingSessionsStatus::EN_COURS->value;
         TrainingSession::create($validated);
 
         return redirect()

@@ -6,7 +6,7 @@
     $value = strtolower($rawValue);
 
     $styles = match($value) {
-        'confirmée', 'payé', 'confirmé', 'confirmee', 'confirme', 'active', 'traitee', 'publiee', 'ouverte', 'en_cours' => 'bg-amber-50 text-emerald-600 border-emerald-200',
+        'confirmée', 'payé', 'confirmé', 'confirmee', 'valide', 'confirme', 'active', 'traitee', 'publiee', 'ouverte', 'en_cours' => 'bg-amber-50 text-emerald-600 border-emerald-200',
         'en attente', 'en_attente', 'brouillon' => 'bg-amber-50 text-amber-600 border-amber-200',
         'en retard', 'en_retard', 'annulée', 'annulé', 'rejetee', 'archived' => 'bg-amber-50 text-rose-600 border-rose-200',
         'a_venir' => 'bg-amber-50 text-blue-600 border-blue-200',

@@ -32,7 +32,7 @@ class TrainingController extends Controller
         return view('student.trainings.index', compact('trainings'));
     }
 
-    public function show(Training $training, RegistrationEligibilityService $eligibilityService): View
+    public function show(Training $training): View
     {
         $training->load([
             'objectives',
@@ -48,7 +48,7 @@ class TrainingController extends Controller
         if (auth()->check() && auth()->user()->hasRole('student') && $nextSession) {
             $student = auth()->user()->student;
             if ($student) {
-                $result = $eligibilityService->check($student, $nextSession);
+                $result = RegistrationEligibilityService::check($nextSession, auth()->user()->email, $student);
             }
         }
         return view('student.trainings.show', compact('training', 'nextSession', 'result'));

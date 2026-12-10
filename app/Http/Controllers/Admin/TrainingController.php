@@ -16,48 +16,13 @@ use Illuminate\Http\Request;
 class TrainingController extends Controller
 {
 
-    public function index(Request $request): View
+    public function index(): View
     {
-        $search = trim((string) $request->input('search', ''));
-        $status = $request->input('status', 'active'); // 'active', 'inactive', 'all'
-        $minSessions = $request->input('min_sessions');
+        $trainings = Training::latest()->paginate(10);
 
-        $trainers = Trainer::query()
-            ->with('user')
-            ->withCount('sessions')
-            ->when($status === 'active', function ($query) {
-                $query->whereHas('user', fn($q) => $q->where('is_active', true));
-            })
-            ->when($status === 'inactive', function ($query) {
-                $query->whereHas('user', fn($q) => $q->where('is_active', false));
-            })
-            ->when($search !== '', function ($query) use ($search) {
-                $like = '%' . $search . '%';
-                $query->where(function ($subQuery) use ($like) {
-                    $subQuery->whereHas('user', function ($userQuery) use ($like) {
-                        $userQuery->where('first_name', 'like', $like)
-                            ->orWhere('last_name', 'like', $like)
-                            ->orWhere('email', 'like', $like)
-                            ->orWhereRaw("CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) LIKE ?", [$like]);
-                    })
-                        ->orWhere('speciality', 'like', $like);
-
-                });
-            })
-            ->when(!empty($minSessions) && is_numeric($minSessions), function ($query) use ($minSessions) {
-                $query->has('sessions', '>=', (int) $minSessions);
-            })
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
-
-        return view('admin.trainers.index', compact(
-            'trainers',
-            'search',
-            'status',
-            'minSessions'
-        ));
+        return view('admin.trainings.index', compact('trainings'));
     }
+
     public function create(): View
     {
         return view('admin.trainings.create');
@@ -131,28 +96,49 @@ class TrainingController extends Controller
 
 
 
-    public function update(TrainingFormRequest $request, Training $training): RedirectResponse
-    {
-        try {
-            DB::transaction(function () use ($request, $training) {
-                $data = $request->safe()->except(['image', 'objectives']);
 
-                if ($request->hasFile('image')) {
-                    $disk = config('filesystems.default');
+   
+public function update(TrainingFormRequest $request, Training $training): RedirectResponse
+{
+    $disk = 'public';
+    $newImage = null;
+    $oldImage = $training->image;
 
-                    if ($training->image) {
-                        Storage::disk($disk)->delete($training->image);
-                    }
+    try {
+        DB::transaction(function () use (
+            $request,
+            $training,
+            $disk,
+            &$newImage
+        ) {
+            $validated = $request->validated();
 
-                    $data['image'] = $request->file('image')->store('trainings', $disk);
+            $data = $request->safe()->except([
+                'image',
+                'objectives',
+            ]);
+
+            // Enregistrer la nouvelle image si elle existe
+            if ($request->hasFile('image')) {
+                $newImage = $request->file('image')
+                    ->store('trainings', $disk);
+
+                if (!$newImage) {
+                    throw new \RuntimeException(
+                        'Impossible d’enregistrer la nouvelle image.'
+                    );
                 }
 
-                $training->update($data);
+                $data['image'] = $newImage;
+            }
 
-                $objectives = $request->validated()['objectives'] ?? [];
+            $training->update($data);
+
+            // Mise à jour des objectifs
+            if (array_key_exists('objectives', $validated)) {
                 $existingObjectiveIds = [];
 
-                foreach ($objectives as $index => $objectiveData) {
+                foreach ($validated['objectives'] as $index => $objectiveData) {
                     if (!empty($objectiveData['id'])) {
                         $objective = $training->objectives()
                             ->findOrFail($objectiveData['id']);
@@ -174,23 +160,37 @@ class TrainingController extends Controller
                 $training->objectives()
                     ->whereNotIn('id', $existingObjectiveIds)
                     ->delete();
-            });
+            }
+        });
 
-            return redirect()
-                ->route('admin.trainings.index')
-                ->with('success', 'Les modifications de la formation ont été enregistrées avec succès.');
-        } catch (\Throwable $e) {
-            Log::error('Erreur lors de la mise a jour de la formation', [
-                'message' => $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
-            ]);
-
-            return back()
-                ->withInput()
-                ->with('error', 'Une erreur est survenue lors de la modification de la formation.');
+    } catch (\Throwable $e) {
+        // La transaction a échoué : supprimer uniquement la nouvelle image.
+        if ($newImage) {
+            Storage::disk($disk)->delete($newImage);
         }
+
+        Log::error('Erreur lors de la mise à jour de la formation', [
+            'message' => $e->getMessage(),
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+        ]);
+
+        return back()
+            ->withInput()
+            ->with('error', 'Une erreur est survenue lors de la modification de la formation.');
     }
+
+    // La transaction est validée : l'ancienne image peut être supprimée.
+    if ($newImage && $oldImage) {
+        Storage::disk($disk)->delete($oldImage);
+    }
+
+    return redirect()
+        ->route('admin.trainings.index')
+        ->with('success', 'Les modifications de la formation ont été enregistrées avec succès.');
+}
+
+
 
 
 

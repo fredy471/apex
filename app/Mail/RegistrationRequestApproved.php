@@ -45,7 +45,12 @@ class RegistrationRequestApproved extends Mailable implements ShouldQueue
      */
     public function content(): Content
     {
-        return new Content(markdown: 'mail.registration-request-approved');
+        return new Content(
+            markdown: 'mail.registration-request-approved',
+            with: [
+                'url' => config('app.url') . route('login', [], false),
+            ],
+        );
     }
 
     /**

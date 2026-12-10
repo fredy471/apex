@@ -26,7 +26,6 @@
             </p>
         </div>
     </div>
-
 </div>
 
 {{-- Section principale (Filtre + Grille de cartes) --}}

@@ -68,10 +68,11 @@ class TrainingSession extends Model
     {
         return $query
             ->where('status', TrainingSessionsStatus::EN_COURS)
+            ->where('end_date', '>=', now())
             ->where(function ($query) {
                 $query->whereNull('max_participants')
                     ->orWhereRaw("
-                        max_participants > (
+                    max_participants > (
                         SELECT COUNT(*)
                         FROM enrollments en
                         WHERE en.training_session_id = training_sessions.id

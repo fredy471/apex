@@ -11,7 +11,7 @@ $nextSession = $training->trainingSessions->first();
         {{-- Bannière image avec badge flottant --}}
         <div class="relative h-48 w-full overflow-hidden bg-slate-100">
             @if($training->image)
-            <img src="{{ asset('formations/' . $training->image) }}"
+            <img src="{{ $training->image_url }}"
                 alt="{{ $training->title }}"
                 class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105">
             @else
@@ -67,9 +67,8 @@ $nextSession = $training->trainingSessions->first();
                     </svg>
                 </div>
                 <div>
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-secondary">Places restantes</p>
                     <p class="font-semibold text-secondary">
-                        {{ $nextSession ? $nextSession->max_participants . ' places' : 'N/A' }}
+                        {{ $nextSession ? $nextSession->max_participants . ' places restantes' : 'N/A' }}
                     </p>
                 </div>
             </div>

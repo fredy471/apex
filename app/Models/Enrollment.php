@@ -37,6 +37,6 @@ class Enrollment extends Model
 
     public function scopeActive($query)
     {
-        return $query->where('status', EnrollmentStatus::ACTIVE);
+        return $query->where($query->getModel()->qualifyColumn('status'), 'active');
     }
 }

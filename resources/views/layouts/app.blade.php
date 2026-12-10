@@ -109,7 +109,7 @@
                 icon: 'success',
                 title: @json(session('success')),
                 showConfirmButton: false,
-                timer: 4500,
+                timer: 2500,
                 timerProgressBar: true
             });
         });

@@ -56,10 +56,9 @@ class RegistrationController extends Controller
                 );
 
                 if (!$eligibility['eligible']) {
-                    throw ValidationException::withMessages([
-                        'email' => $eligibility['message'],
-                    ]);
+                    throw new \DomainException($eligibility['message']);
                 }
+
 
                 // Créer la demande
                 RegistrationRequest::create([
@@ -68,10 +67,10 @@ class RegistrationController extends Controller
                     'status' => RegistrationRequestStatus::EN_ATTENTE,
                 ]);
             });
-        } catch (ValidationException $e) {
+        } catch (\DomainException $e) {
             return back()
                 ->withInput()
-                ->withErrors($e->errors());
+                ->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             Log::error('Erreur lors de la demande d’inscription publique', [
                 'message' => $e->getMessage(),

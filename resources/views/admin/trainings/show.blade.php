@@ -53,12 +53,8 @@
                 </div>
                 <div class="flex items-center gap-3 mt-4">
                     <a href="{{ route('admin.trainings.edit', $training) }}"
-                        class="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-[#4662bf] text-xs font-bold rounded-xl transition border border-blue-200">
+                        class="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-[#4662bf] text-xs w-full text-center font-bold rounded-xl transition border border-blue-200">
                         Modifier la formation
-                    </a>
-                    <a href="{{ route('admin.trainings.edit', $training) }}"
-                        class="px-4 py-2.5  h text-danger text-xs font-bold rounded-xl transition ">
-                        Archiver
                     </a>
                 </div>
             </div>

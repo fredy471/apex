@@ -24,18 +24,6 @@
                 Recherchez un étudiant, filtrez par formation ou statut, consultez son parcours et gérez ses informations.
             </p>
         </div>
-
-        <div class="flex items-center gap-2.5">
-            @if (\Illuminate\Support\Facades\Route::has('admin.students.create'))
-            <a href="{{ route('admin.students.create') }}"
-                class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#4662bf] hover:bg-[#3b52a3] text-white text-xs font-bold rounded-xl shadow-sm transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                </svg>
-                <span>Nouvel étudiant</span>
-            </a>
-            @endif
-        </div>
     </div>
 
     <!-- Barre de recherche & filtres -->
@@ -61,17 +49,6 @@
                         {{ $training->title }}
                     </option>
                     @endforeach
-                </select>
-            </div>
-
-            {{-- Filtre par statut d'inscription --}}
-            <div class="md:col-span-2">
-                <select name="status"
-                    class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-700 focus:bg-white focus:border-[#4662bf] focus:ring-2 focus:ring-[#4662bf]/15 outline-none transition">
-                    <option value="">Tous statuts</option>
-                    <option value="active" @selected(($enrollmentStatus ?? request('status'))==='active' )>Active</option>
-                    <option value="completed" @selected(($enrollmentStatus ?? request('status'))==='completed' )>Terminée</option>
-                    <option value="cancelled" @selected(($enrollmentStatus ?? request('status'))==='cancelled' )>Annulée</option>
                 </select>
             </div>
 
@@ -108,16 +85,19 @@
                     @forelse($students as $student)
                     @php
                     $user = $student->user;
+
                     $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''))
                     ?: ($user->name ?? 'Étudiant');
 
-                    $trainings = $student->session
+                    $sessions = $student->sessions;
+
+                    $trainings = $sessions
                     ->map(fn ($session) => $session->training)
                     ->filter()
                     ->unique('id');
 
-                    $activeSessionsCount = $student->session
-                    ->filter(fn ($session) => ($session->pivot->status ?? null) === 'active')
+                    $activeSessionsCount = $sessions
+                    ->filter(fn ($session) => $session->pivot->status === 'active')
                     ->count();
                     @endphp
                     <tr class="hover:bg-slate-50/50 transition">

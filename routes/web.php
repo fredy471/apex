@@ -17,11 +17,12 @@ use App\Http\Controllers\Admin\StudentController as AdminStudentController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 
 // import trainer
-// use App\Http\Controllers\Trainer\DashboardController as TrainerDashboardController;
-// use App\Http\Controllers\Trainer\TrainingController as TrainerTrainingController;
-// use App\Http\Controllers\Trainer\TrainingSessionController as TrainerTrainingSessionController;
-// // import student
-// use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
+use App\Http\Controllers\Trainer\AttendanceRecordController;
+use App\Http\Controllers\Trainer\AttendanceSessionController;
+use App\Http\Controllers\Trainer\SessionController as TrainerSessionController;
+use App\Http\Controllers\Trainer\DashboardController as TrainerDashboardController;
+use App\Http\Controllers\Trainer\EvaluationController;
+
 
 // import student
 use App\Http\Controllers\Student\TrainingController as StudentTrainingController;
@@ -29,12 +30,14 @@ use App\Http\Controllers\Student\CourseController as StudentCourseController;
 use App\Http\Controllers\Student\RegistrationController as StudentRegistrationController;
 use App\Http\Controllers\Student\PaymentController as StudentPaymentController;
 use App\Http\Controllers\Student\RecordController as StudentRecordController;
+use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
+use App\Http\Controllers\Student\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 // Route public
 Route::get('/', [PublicHomeController::class, 'index'])->name('public.home');
 Route::get('/a-propos', [PublicAboutController::class, 'index'])->name('public.about');
-Route::get('/faq', [PublicAboutController::class, 'faq'])->name('public.faq');
+Route::view('/faq', 'public.faq')->name('public.faq');
 Route::get('/contact', [PublicContactController::class, 'index'])->name('contact.create');
 Route::post('/contact', [PublicContactController::class, 'store'])->name('contact.store');
 Route::get('/formations', [PublicTrainingController::class, 'index'])->name('formations.index');
@@ -42,8 +45,16 @@ Route::get('/formations/{training}', [PublicTrainingController::class, 'show'])-
 Route::get('/inscription/session/{trainingSession}', [PublicRegistrationController::class, 'create'])->name('registrations.create');
 Route::post('/inscription/session/{trainingSession}', [PublicRegistrationController::class, 'store'])->name('registrations.store');
 
+Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
+    $user = $request->user();
 
-Route::get('/dashboard', function () {
+    if ($user->hasRole('trainer')) {
+        return redirect()->route('trainer.dashboard');
+    }
+    if ($user->hasRole('student')) {
+        return redirect()->route('student.dashboard');   // ou student.courses.index selon votre groupe
+    }
+
     return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -82,26 +93,60 @@ Route::middleware(['auth', 'role:admin'])->name('admin.')->group(function () {
     Route::resource('students', AdminStudentController::class)->only(['index', 'show', 'create', 'destroy']);
 });
 
-// Route::middleware(['auth', 'role:trainer'])->name('trainer.')->group(function () {
-//     Route::get('/trainer/dashboard', [TrainerDashboardController::class, 'index'])->name('dashboard');
-//     Route::resource('trainings', TrainerTrainingController::class);
-//     Route::resource('training-sessions', TrainerTrainingSessionController::class);
-//     Route::resource('registration-requests', TrainerRegistrationController::class)->only(['index', 'show']);
-// });
+Route::middleware(['auth', 'role:trainer'])
+    ->prefix('trainer')->name('trainer.')->group(function () {
+        Route::get('dashboard', [TrainerDashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('sessions', [TrainerSessionController::class, 'index'])->name('sessions.index');
+        Route::get('sessions/{session}', [TrainerSessionController::class, 'show'])
+            ->whereNumber('session')->name('sessions.show');
+
+        // Séances : création uniquement (ni modification ni suppression)
+        Route::get('sessions/{session}/attendance/create', [AttendanceSessionController::class, 'create'])
+            ->whereNumber('session')->name('attendance.create');
+        Route::post('sessions/{session}/attendance', [AttendanceSessionController::class, 'store'])
+            ->whereNumber('session')->name('attendance.store');
+        Route::get('sessions/{session}/attendance/{attendanceSession}', [AttendanceSessionController::class, 'show'])
+            ->whereNumber(['session', 'attendanceSession'])->name('attendance.show');
+
+        // Lignes de présence : ajouter, modifier le statut, retirer un étudiant
+        Route::post('sessions/{session}/attendance/{attendanceSession}/records', [AttendanceRecordController::class, 'store'])
+            ->whereNumber(['session', 'attendanceSession'])->name('attendance.records.store');
+        Route::patch('sessions/{session}/attendance/{attendanceSession}/records/{record}', [AttendanceRecordController::class, 'update'])
+            ->whereNumber(['session', 'attendanceSession', 'record'])->name('attendance.records.update');
+        Route::delete('sessions/{session}/attendance/{attendanceSession}/records/{record}', [AttendanceRecordController::class, 'destroy'])
+            ->whereNumber(['session', 'attendanceSession', 'record'])->name('attendance.records.destroy');
+
+        // Évaluations : création uniquement (ni modification ni suppression)
+        Route::get('sessions/{session}/evaluations', [EvaluationController::class, 'index'])
+            ->whereNumber('session')->name('evaluations.index');
+        Route::get('sessions/{session}/evaluations/create', [EvaluationController::class, 'create'])
+            ->whereNumber('session')->name('evaluations.create');
+        Route::post('sessions/{session}/evaluations', [EvaluationController::class, 'store'])
+            ->whereNumber('session')->name('evaluations.store');
+        Route::get('sessions/{session}/evaluations/{evaluation}', [EvaluationController::class, 'show'])
+            ->whereNumber(['session', 'evaluation'])->name('evaluations.show');
+        Route::put('sessions/{session}/evaluations/{evaluation}/results', [EvaluationController::class, 'saveResults'])
+            ->whereNumber(['session', 'evaluation'])->name('evaluations.results.save');
+    });
 
 Route::middleware(['auth', 'role:student'])
     ->prefix('student')->name('student.')->group(function () {
         Route::resource('trainings', StudentTrainingController::class)->only(['index', 'show']);
-        Route::resource('courses', StudentCourseController::class)->only(['index', 'show']);
+        Route::get('/dashboard', [StudentCourseController::class, 'index'])->name('dashboard');
+        Route::view('/faq', 'student.contact')->name('contact');
 
         // Demandes d'inscription
-        Route::get('/registrations/create/{trainingSession}', [StudentRegistrationController::class, 'create'])
-        ->name('registrations.create');
-        Route::post('/registrations/{trainingSession}', [StudentRegistrationController::class, 'store'])
-            ->name('registrations.store');
+        Route::get('registrations', [StudentRegistrationController::class, 'index'])->name('registrations.index');
+        Route::get('trainings/sessions/{trainingSession}/register', [StudentRegistrationController::class, 'create'])->name('registrations.create');
+        Route::post('trainings/sessions/{trainingSession}/register', [StudentRegistrationController::class, 'store'])->name('registrations.store');
+        Route::delete('registrations/{registration}', [StudentRegistrationController::class, 'destroy'])->name('registrations.destroy');
         Route::get('payments', [StudentPaymentController::class, 'index'])->name('payments.index');
-        Route::get('record', [StudentRecordController::class, 'download'])->name('record.download');
+        // Route::get('record', [StudentRecordController::class, 'download'])->name('record.download');
         Route::resource('courses', StudentCourseController::class)->only(['index', 'show']);
+        Route::get('payments', [\App\Http\Controllers\Student\PaymentController::class, 'index'])->name('payments.index');
     });
 
+Route::post('/webhooks/feexpay', [PaymentController::class, 'webhook'])
+    ->name('webhooks.feexpay');
 require __DIR__ . '/auth.php';

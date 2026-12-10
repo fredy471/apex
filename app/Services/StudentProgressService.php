@@ -94,7 +94,7 @@ class StudentProgressService
             $average = $noteRow ? round((float) $noteRow->average, 2) : null;
 
             // Argent : en FCFA, donc des entiers. Le prix figé à l'inscription fait foi.
-            $price = (int) ($enrollment->price
+            $price = (int) ($enrollment->amount
                 ?? $session->training->price
                 ?? 0);
             $paidTotal = (int) $paid->get($enrollment->id, 0);

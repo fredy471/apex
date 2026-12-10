@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -9,6 +10,7 @@ use App\Models\User;
 use App\Models\Enrollment;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Database\Eloquent\SoftDeletes;
+
 
 class Training extends Model
 {
@@ -25,13 +27,12 @@ class Training extends Model
         ];
     }
 
+
     public function getImageUrlAttribute(): ?string
     {
-        if (! $this->image) {
-            return null;
-        }
-
-        return Storage::disk(config('filesystems.default'))->url($this->image);
+        return $this->image
+            ? Storage::disk('public')->url($this->image)
+            : null;
     }
 
     protected static function booted(): void
@@ -60,6 +61,6 @@ class Training extends Model
 
     public function enrollments()
     {
-        return $this->hasManyThrough( Enrollment::class, TrainingSession::class);
+        return $this->hasManyThrough(Enrollment::class, TrainingSession::class);
     }
 }

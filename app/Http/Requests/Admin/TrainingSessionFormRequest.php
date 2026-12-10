@@ -41,7 +41,6 @@ class TrainingSessionFormRequest extends FormRequest
             'end_date.after' => 'La date de fin doit être postérieure à la date de début.',
             'max_participants.integer' => 'Le nombre de participants doit être un nombre entier.',
             'max_participants.min' => 'Le nombre de participants doit être supérieur à 0.',
-            'status.enum' => 'Le statut sélectionné est invalide.',
         ];
     }
 }

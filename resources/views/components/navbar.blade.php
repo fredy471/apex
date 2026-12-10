@@ -17,7 +17,7 @@
 
             <div class="flex items-center gap-4">
                 <a href="{{ route('login') }}"
-                    class="hidden sm:inline-flex items-center px-12 py-4 text-base font-bold tracking-weider text-white bg-primary hover:bg-transparent border hover:border-primary hover:text-primary">
+                    class="hidden sm:inline-flex items-center px-12 py-4 text-base font-bold tracking-weider text-white bg-primary hover:bg-transparent border hover:border-primary hover:text-primary cursor-pointer">
                     Connexion
                 </a>
 

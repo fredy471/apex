@@ -116,7 +116,7 @@
     </div>
     @if ($trainings->hasPages())
     <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50/40">
-        {{ $sessions->links() }}
+        {{ $trainings->links() }}
     </div>
     @endif
 

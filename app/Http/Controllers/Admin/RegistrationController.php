@@ -17,6 +17,7 @@ use App\Models\TrainingSession;
 use App\Enums\RegistrationRequestStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
+use App\Enums\TrainingSessionsStatus;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\RegistrationRequestApproved;
 use App\Mail\RegistrationRequestRejected;
@@ -43,7 +44,7 @@ class RegistrationController extends Controller
             });
         }
 
-        $requests = $query->paginate(10);
+        $requests = $query->paginate(10)->withQueryString();
 
         // Calcul des indicateurs pour les cartes du haut
         $totalRequests = RegistrationRequest::count();
@@ -85,6 +86,14 @@ class RegistrationController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
+
+                $sessionStatus = $session->status instanceof \BackedEnum ? $session->status->value : $session->status;
+
+                if ($sessionStatus !== TrainingSessionsStatus::EN_COURS->value) {
+                    return 'closed';
+                }
+
+
                 // Vérification de la disponibilité
                 if (!TrainingSession::available()
                     ->whereKey($session->id)
@@ -114,7 +123,6 @@ class RegistrationController extends Controller
                     ]);
 
                     $user->assignRole('student');
-
                     $isNew = true;
                 }
 
@@ -169,6 +177,13 @@ class RegistrationController extends Controller
                 return back()->with(
                     'error',
                     'Cette session de formation a déjà atteint l’effectif attendu et n’est plus disponible. Veuillez la rejeter.'
+                );
+            }
+
+            if($result === 'closed') {
+                return back()->with(
+                    'error',
+                    'Cette session n\'est plus en cours. Veuillez rejeter la demande.'
                 );
             }
 

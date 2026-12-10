@@ -31,4 +31,10 @@ class RegistrationRequest extends Model
         return $this->belongsTo(Student::class, 'converted_student_id');
     }
 
+    public function scopeOwnedBy($query, \App\Models\User $user)
+    {
+        return $query->where(fn($q) => $q
+            ->where('user_id', $user->id)
+            ->orWhere('email', $user->email));
+    }
 }

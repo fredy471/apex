@@ -30,7 +30,7 @@ class RegistrationEligibilityService
         ) {
 
             return self::refuse(
-                'Cette session de formation n\'est plus disponible.'
+                'Cette session de formation a atteint son effectif ou est déjà terminée.'
             );
         }
 
@@ -53,35 +53,27 @@ class RegistrationEligibilityService
         // Les vérifications d'inscription nécessitent un étudiant identifié.
         if ($studentId !== null) {
 
-            // 3. Une session de cette formation est déjà en cours.
-            $ongoing = TrainingSession::query()
-                ->where('training_id', $session->training_id)
-                ->where('status', TrainingSessionsStatus::EN_COURS->value)
-                ->whereHas(
-                    'enrollments',
-                    fn($q) => $q
-                        ->where('student_id', $studentId)
-                        ->whereNull('cancelled_at')
-                )
-                ->exists();
-
-            if ($ongoing) {
-                return self::refuse(
-                    'Vous suivez déjà une session en cours de cette formation. Vous devez la terminer avant de vous inscrire à une nouvelle session.'
-                );
-            }
-
-            // 4. Déjà inscrit à cette session.
+            // 3. Déjà inscrit à cette session.
             $enrolledHere = Enrollment::query()
                 ->where('student_id', $studentId)
                 ->where('training_session_id', $session->id)
-                ->whereNull('cancelled_at')
+                ->active()
                 ->exists();
 
             if ($enrolledHere) {
-                return self::refuse(
-                    'Vous êtes déjà inscrit à cette session.'
-                );
+                return self::refuse('Vous êtes déjà inscrit à cette session.');
+            }
+
+            // 4. Une AUTRE session en cours de cette formation est déjà suivie.
+            $ongoing = TrainingSession::query()
+                ->where('training_id', $session->training_id)
+                ->where('status', TrainingSessionsStatus::EN_COURS->value)
+                ->whereKeyNot($session->id)
+                ->whereHas('enrollments', fn($q) => $q->where('student_id', $studentId)->active())
+                ->exists();
+
+            if ($ongoing) {
+                return self::refuse('Vous suivez déjà une session en cours de cette formation. Vous devez la terminer avant de vous inscrire à une nouvelle session.');
             }
         }
 

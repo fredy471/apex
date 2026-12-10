@@ -37,7 +37,7 @@ $links = [
 'active' => 'admin.trainers.*',
 ],
 [
-'label' => 'Utilisateurs',
+'label' => 'Etudiants',
 'route' => 'admin.students.index',
 'icon' => 'fa-solid fa-users',
 'active' => 'admin.students.*',

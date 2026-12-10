@@ -7,6 +7,7 @@ enum RegistrationRequestStatus: string
     case EN_ATTENTE='en_attente';
     case TRAITEE='traitee';
     case REJETEE='rejetee';
+    case ANNULEE='annulee';
 
     public function label(): string
     {
@@ -14,6 +15,7 @@ enum RegistrationRequestStatus: string
             self::EN_ATTENTE=> 'En attente',
             self::TRAITEE=> 'Traitée',
             self::REJETEE=> 'Rejetée',
+            self::ANNULEE=> 'Annulée',
         };
     }
 }

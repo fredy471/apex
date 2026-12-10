@@ -117,7 +117,6 @@ $price = $trainingSession->price ?? $trainingSession->training?->price;
                         id="first_name"
                         name="first_name"
                         value="{{ old('first_name') }}"
-                        required
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#4662bf] focus:ring-2 focus:ring-[#4662bf]/20 outline-none transition">
                     @error('first_name')
                     <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
@@ -133,7 +132,6 @@ $price = $trainingSession->price ?? $trainingSession->training?->price;
                         id="last_name"
                         name="last_name"
                         value="{{ old('last_name') }}"
-                        required
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#4662bf] focus:ring-2 focus:ring-[#4662bf]/20 outline-none transition">
                     @error('last_name')
                     <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
@@ -149,7 +147,6 @@ $price = $trainingSession->price ?? $trainingSession->training?->price;
                         id="email"
                         name="email"
                         value="{{ old('email') }}"
-                        required
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#4662bf] focus:ring-2 focus:ring-[#4662bf]/20 outline-none transition">
                     @error('email')
                     <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
@@ -159,7 +156,7 @@ $price = $trainingSession->price ?? $trainingSession->training?->price;
                 {{-- Téléphone --}}
                 <div>
                     <label for="phone" class="block text-xs font-semibold text-slate-700 mb-1.5">
-                        Téléphone
+                        Téléphone<span class="text-rose-500">*</span>
                     </label>
                     <input type="text"
                         id="phone"
@@ -167,6 +164,36 @@ $price = $trainingSession->price ?? $trainingSession->training?->price;
                         value="{{ old('phone') }}"
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#4662bf] focus:ring-2 focus:ring-[#4662bf]/20 outline-none transition">
                     @error('phone')
+                    <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                {{-- Adresse --}}
+                <div>
+                    <label for="first_name" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Adresse de location<span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text"
+                        id="address"
+                        name="address"
+                        value="{{ old('address') }}"                     
+                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#4662bf] focus:ring-2 focus:ring-[#4662bf]/20 outline-none transition">
+                    @error('address')
+                    <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                 {{-- Date de naissance --}}
+                <div>
+                    <label for="date_of_birth" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Date de naissance <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text"
+                        id="date_of_birth"
+                        name="date_of_birth"
+                        value="{{ old('date_of_birth') }}"
+                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#4662bf] focus:ring-2 focus:ring-[#4662bf]/20 outline-none transition">
+                    @error('date_of_birth')
                     <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
                     @enderror
                 </div>
