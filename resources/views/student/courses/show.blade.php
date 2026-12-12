@@ -334,7 +334,7 @@ $ratePercent = ($s['rate'] ?? null) !== null
                             {{ $fcfa($payment->amount) }}
                         </td>
                         <td class="px-5 py-3 text-slate-600 whitespace-nowrap">
-                            {{ $payment->payment_method ?? '—' }}
+                            {{ $payment->payment_method?->label() ?? '—' }}
                         </td>
                         <td class="px-5 py-3 font-mono text-[11px] text-slate-500 whitespace-nowrap">
                             {{ $payment->reference ?? '—' }}

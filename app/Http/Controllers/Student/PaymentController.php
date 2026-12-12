@@ -4,20 +4,43 @@ namespace App\Http\Controllers\Student;
 
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
-use App\Models\Payment;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
 use App\Models\Enrollment;
+use App\Models\Payment;
 use App\Services\EnrollmentBalance;
 use App\Services\FeexPayService;
 use App\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\View\View;
 
 class PaymentController extends Controller
 {
+    public function index(Request $request): View
+    {
+        $student = $request->user()->student;
+        abort_unless($student, 403);
+
+        $payments = Payment::query()
+            ->whereHas('enrollment', fn ($query) => $query->where('student_id', $student->id))
+            ->with('enrollment.trainingSession.training')
+            ->latest('payment_date')
+            ->latest('id')
+            ->paginate(15);
+
+        $pending = Payment::query()
+            ->whereHas('enrollment', fn ($query) => $query->where('student_id', $student->id))
+            ->where('status', PaymentStatus::EN_ATTENTE)
+            ->sum('amount');
+
+        $validated = $student->payments()
+            ->where('payments.status', PaymentStatus::VALIDE)
+            ->sum('payments.amount');
+
+        return view('student.payments.index', compact('payments', 'validated', 'pending'));
+    }
+
     public function create(Request $request, string $course): View|RedirectResponse
     {
         $enrollment = $this->enrollment($request, $course);
@@ -55,8 +78,9 @@ class PaymentController extends Controller
     public function show(Request $request, string $payment, FeexPayService $feexpay): View
     {
         $payment = $this->ownPayment($request, $payment)->load('enrollment.trainingSession.training');
+        $integrationError = $feexpay->configurationError();
 
-        $buttonHtml = $payment->status === PaymentStatus::EN_ATTENTE
+        $buttonHtml = $payment->status === PaymentStatus::EN_ATTENTE && $integrationError === null
             ? $feexpay->buttonHtml(
                 $payment,
                 'feexpay-button',
@@ -65,7 +89,7 @@ class PaymentController extends Controller
             )
             : null;
 
-        return view('student.payments.show', compact('payment', 'buttonHtml'));
+        return view('student.payments.show', compact('payment', 'buttonHtml', 'integrationError'));
     }
 
     /** Interrogée toutes les 5 secondes par la page d'attente. */
@@ -111,6 +135,6 @@ class PaymentController extends Controller
         $student = $request->user()->student;
         abort_unless($student, 403);
 
-        return Payment::whereHas('enrollment', fn($q) => $q->where('student_id', $student->id))->findOrFail($id);
+        return Payment::whereHas('enrollment', fn ($q) => $q->where('student_id', $student->id))->findOrFail($id);
     }
 }

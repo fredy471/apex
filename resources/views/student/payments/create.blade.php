@@ -11,6 +11,12 @@ $max = $balance->remaining();
 <h1 class="mt-3 text-2xl font-semibold">Payer mes frais</h1>
 <p class="text-sm text-slate-600">{{ $enrollment->trainingSession?->training?->title ?? 'Formation supprimée' }}</p>
 
+@if (session('error'))
+<p class="mt-4 max-w-xl rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+    {{ session('error') }}
+</p>
+@endif
+
 <dl class="mt-4 grid max-w-xl gap-3 text-sm sm:grid-cols-2">
     <div class="rounded-lg border border-slate-200 bg-white p-3">
         <dt class="text-slate-600">Total</dt>

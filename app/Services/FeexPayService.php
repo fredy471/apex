@@ -8,6 +8,23 @@ use Illuminate\Http\Request;
 
 class FeexPayService
 {
+    public function configurationError(): ?string
+    {
+        $shopId = trim((string) config('services.feexpay.shop_id'));
+        $apiKey = trim((string) config('services.feexpay.api_key'));
+        $mode = strtoupper(trim((string) config('services.feexpay.mode', 'SANDBOX')));
+
+        if ($shopId === '' || $apiKey === '') {
+            return 'Les identifiants FeexPay ne sont pas configurés.';
+        }
+
+        if (! in_array($mode, ['SANDBOX', 'LIVE'], true)) {
+            return 'Le mode FeexPay doit être SANDBOX ou LIVE.';
+        }
+
+        return null;
+    }
+
     private function client(string $callbackUrl): FeexpayClass
     {
         return new FeexpayClass(
@@ -37,7 +54,7 @@ class FeexPayService
         }
 
         // Le corps doit être brut : jamais un JSON décodé puis réencodé
-        $expected = hash_hmac('sha256', $timestamp . '.' . $deliveryId . '.' . $request->getContent(), $secret);
+        $expected = hash_hmac('sha256', $timestamp.'.'.$deliveryId.'.'.$request->getContent(), $secret);
 
         foreach (explode(',', $header) as $entry) {
             $candidate = preg_replace('/^v1=/', '', trim($entry));

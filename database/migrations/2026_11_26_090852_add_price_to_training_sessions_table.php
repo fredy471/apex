@@ -2,8 +2,8 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -16,11 +16,14 @@ return new class extends Migration
             $table->decimal('price', 10, 2)->default(0);
         });
 
-        DB::table('training_sessions')
-            ->join('trainings', 'training_sessions.training_id', '=', 'trainings.id')
-            ->update([
-                'training_sessions.price' => DB::raw('trainings.price'),
-            ]);
+        DB::table('trainings')
+            ->select(['id', 'price'])
+            ->get()
+            ->each(function (object $training): void {
+                DB::table('training_sessions')
+                    ->where('training_id', $training->id)
+                    ->update(['price' => $training->price]);
+            });
     }
 
     /**

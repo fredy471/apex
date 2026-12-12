@@ -2,25 +2,28 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     /**
      * Run the migrations.
      */
-
     public function up(): void
     {
-        DB::statement("
-        UPDATE enrollments
-        INNER JOIN training_sessions
-            ON enrollments.training_session_id = training_sessions.id
-        INNER JOIN trainings
-            ON training_sessions.training_id = trainings.id
-        SET enrollments.amount = trainings.price
-    ");
+        Schema::table('enrollments', function (Blueprint $table): void {
+            $table->decimal('amount', 10, 2)->nullable();
+        });
+
+        DB::table('training_sessions')
+            ->select(['id', 'price'])
+            ->get()
+            ->each(function (object $session): void {
+                DB::table('enrollments')
+                    ->where('training_session_id', $session->id)
+                    ->update(['amount' => $session->price]);
+            });
     }
 
     /**

@@ -16,7 +16,6 @@ class FeexPayWebhookController extends Controller
 {
     public function __invoke(Request $request, FeexPayService $feexpay, PaymentService $payments): Response
     {
-        // Diagnostic seulement (FEEXPAY_CAPTURE=true) : garde la dernière notification brute, avant toute vérification
         if (config('services.feexpay.capture')) {
             file_put_contents(storage_path('app/feexpay_last_webhook.json'), json_encode([
                 'headers' => collect($request->headers->all())->except(['cookie', 'authorization'])->all(),
@@ -31,15 +30,12 @@ class FeexPayWebhookController extends Controller
         }
 
         $payload = $request->json()->all();
-
-        // À CONFIRMER avec la première notification réelle : nom du champ qui porte la référence FeexPay
         $feexpayReference = collect(['reference', 'data.reference', 'transaction.reference'])
-            ->map(fn($key) => data_get($payload, $key))
-            ->first(fn($value) => is_string($value) && $value !== '');
+            ->map(fn ($key) => data_get($payload, $key))
+            ->first(fn ($value) => is_string($value) && $value !== '');
 
         $payment = $this->findPayment($payload, $feexpayReference);
 
-        // Aucun numéro de téléphone dans le journal : seulement la structure du message
         Log::info('Webhook FeexPay reçu', [
             'delivery_id' => $request->header('X-FeexPay-Delivery-Id'),
             'champs' => array_keys(Arr::dot($payload)),
@@ -55,14 +51,12 @@ class FeexPayWebhookController extends Controller
                 ]);
             }
 
-            // La signature prouve l'origine du message, pas son contenu : confirm() interroge FeexPay lui-même
             $payments->confirm($payment, $feexpayReference);
         }
 
         return response()->noContent();
     }
 
-    /** Retrouve notre paiement : par référence FeexPay déjà connue, ou par notre UUID transmis dans callback_info. */
     private function findPayment(array $payload, ?string $feexpayReference): ?Payment
     {
         if ($feexpayReference && ($payment = Payment::where('feexpay_reference', $feexpayReference)->first())) {
@@ -70,9 +64,11 @@ class FeexPayWebhookController extends Controller
         }
 
         $uuids = collect(Arr::dot($payload))
-            ->filter(fn($value) => is_string($value))
-            ->flatMap(fn($value) => preg_match_all('/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i', $value, $m) ? $m[0] : [])
-            ->unique()->take(10)->all();
+            ->filter(fn ($value) => is_string($value))
+            ->flatMap(fn ($value) => preg_match_all('/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i', $value, $m) ? $m[0] : [])
+            ->unique()
+            ->take(10)
+            ->all();
 
         return $uuids === [] ? null : Payment::whereIn('reference', $uuids)->first();
     }

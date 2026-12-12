@@ -41,6 +41,7 @@ return [
         'mode' => env('FEEXPAY_MODE', 'SANDBOX'),
         'callback_url' => env('FEEXPAY_CALLBACK_URL'),
         'webhook_secret' => env('FEEXPAY_WEBHOOK_SECRET'),
+        'capture' => env('FEEXPAY_CAPTURE', false),
     ],
 
 ];

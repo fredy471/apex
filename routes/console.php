@@ -11,3 +11,7 @@ Artisan::command('inspire', function () {
 Schedule::command('training-sessions:update-statuses')
     ->everyFifteenMinutes()
     ->withoutOverlapping();
+
+Schedule::command('payments:reconcile')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();

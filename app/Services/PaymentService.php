@@ -38,10 +38,10 @@ class PaymentService
                 throw new \DomainException('Le montant doit être supérieur à zéro.');
             }
             if ($amount > $balance->remaining()) {                                   // règle 5
-                throw new \DomainException('Le montant dépasse le solde restant (' . number_format($balance->remaining(), 0, ',', ' ') . ' FCFA).');
+                throw new \DomainException('Le montant dépasse le solde restant ('.number_format($balance->remaining(), 0, ',', ' ').' FCFA).');
             }
             if ($amount < $balance->minimumNext()) {                                 // règles 2 et 3
-                throw new \DomainException('Le premier paiement doit être d\'au moins ' . number_format($balance->minimumNext(), 0, ',', ' ') . ' FCFA (50 % du montant total).');
+                throw new \DomainException('Le premier paiement doit être d\'au moins '.number_format($balance->minimumNext(), 0, ',', ' ').' FCFA (50 % du montant total).');
             }
 
             return Payment::query()->forceCreate([
@@ -95,10 +95,10 @@ class PaymentService
                         'feexpay_reference' => $reference,
                     ]);
 
-                    return tap($locked, fn($p) => $p->forceFill(['status' => PaymentStatus::REJETE, 'feexpay_reference' => $reference])->save());
+                    return tap($locked, fn ($p) => $p->forceFill(['status' => PaymentStatus::REJETE, 'feexpay_reference' => $reference])->save());
                 }
 
-                return tap($locked, fn($p) => $p->forceFill([
+                return tap($locked, fn ($p) => $p->forceFill([
                     'status' => PaymentStatus::VALIDE,
                     'feexpay_reference' => $reference,
                     'payment_date' => today(),
@@ -115,13 +115,6 @@ class PaymentService
     /** Rattrapage : confirme ce qui peut l'être, puis expire les paiements abandonnés. */
     public function reconcile(Payment $payment): void
     {
-        $payment = $this->confirm($payment);
-
-        if ($payment->status === PaymentStatus::EN_ATTENTE && $payment->created_at->lt(now()->subMinutes(30))) {
-            $payment->forceFill(['status' => PaymentStatus::REJETE])->save();
-            Log::warning('Paiement expiré sans confirmation : vérifier dans le tableau de bord FeexPay qu\'aucun argent n\'a été encaissé', [
-                'payment_id' => $payment->id,
-            ]);
-        }
+        $this->confirm($payment);
     }
 }

@@ -33,13 +33,15 @@ $fcfa = fn ($n) => number_format((int) $n, 0, ',', ' ').' FCFA';
         <tbody>
             @forelse ($payments as $payment)
             <tr class="border-b">
-                <td class="px-3 py-2">{{ $payment->payment_date ? \Illuminate\Support\Carbon::parse($payment->payment_date)->format('d/m/Y') : '—' }}</td>
+                <td class="px-3 py-2 whitespace-nowrap">{{ $payment->payment_date ? \Illuminate\Support\Carbon::parse($payment->payment_date)->format('d/m/Y') : '—' }}</td>
                 <td class="px-3 py-2">{{ $payment->enrollment->trainingSession?->training?->title ?? 'Formation supprimée' }}</td>
-                <td class="px-3 py-2">{{ $fcfa($payment->amount) }}</td>
-                <td class="px-3 py-2">{{ $payment->payment_method ?? '—' }}</td>
-                <td class="px-3 py-2">{{ $payment->reference ?? '—' }}</td>
+                <td class="px-3 py-2 whitespace-nowrap">{{ $fcfa($payment->amount) }}</td>
+                <td class="px-3 py-2">{{ $payment->payment_method?->label() ?? '—' }}</td>
+                <td class="px-3 py-2 font-mono text-xs">{{ $payment->reference ?? '—' }}</td>
                 <td class="px-3 py-2">
-                    <x-status-badge :status="$payment->status ?? '—'" />
+                    <a href="{{ route('student.payments.show', $payment->id) }}" class="inline-block">
+                        <x-status-badge :status="$payment->status ?? '—'" />
+                    </a>
                 </td>
             </tr>
             @empty
