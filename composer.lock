@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d3e8a4a7f917c9c4ac858d7fd067caf2",
+    "content-hash": "ae4cb9b327b162577213fe9154e5e2da",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -743,51 +743,6 @@
                 }
             ],
             "time": "2025-03-06T22:45:56+00:00"
-        },
-        {
-            "name": "feexpay/feexpay-php",
-            "version": "v3.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/La-Vedette-Media/feexpay-php-sdk.git",
-                "reference": "a27c23467304186a4cd75ed14cb93beeb01ff716"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/La-Vedette-Media/feexpay-php-sdk/zipball/a27c23467304186a4cd75ed14cb93beeb01ff716",
-                "reference": "a27c23467304186a4cd75ed14cb93beeb01ff716",
-                "shasum": ""
-            },
-            "require": {
-                "ext-curl": "*",
-                "ext-json": "*",
-                "php": ">=7.1"
-            },
-            "type": "library",
-            "extra": {
-                "version": "3.0.0"
-            },
-            "autoload": {
-                "psr-4": {
-                    "Feexpay\\FeexpayPhp\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "LOUGBEGNON",
-                    "email": "amedeelougbegnon3@gmail.com"
-                }
-            ],
-            "description": "Php sdk of Feexpay - Online payment solution by credit card and mobile money",
-            "support": {
-                "issues": "https://github.com/La-Vedette-Media/feexpay-php-sdk/issues",
-                "source": "https://github.com/La-Vedette-Media/feexpay-php-sdk/tree/v3.0.0"
-            },
-            "time": "2026-10-06T19:07:23+00:00"
         },
         {
             "name": "fruitcake/php-cors",

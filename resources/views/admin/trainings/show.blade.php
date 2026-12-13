@@ -167,7 +167,7 @@
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-black mb-2">Formateur assigné</label>
                             <select name="trainer_id"
-                                class="w-full px-4 py-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition">
+                                class="w-full px-4 py-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition overflow-visible">
                                 <option value="">Sélectionner un formateur</option>
                                 @foreach($trainers ?? [] as $trainer)
                                 <option value="{{ $trainer->id }}">

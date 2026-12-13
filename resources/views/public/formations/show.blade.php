@@ -52,9 +52,9 @@
                                     $start = \Carbon\Carbon::parse($nextSession->start_date)->startOfDay();
                                     $end = \Carbon\Carbon::parse($nextSession->end_date)->startOfDay();
 
-                                    $months = $start->diffInMonths($end);
-                                    $endOfMonths = $start->copy()->addMonths($months);
-                                    $days = (int) $endOfMonths->diffInDays($end);
+                                    $diff = $start->diff($end);
+                                    $months = $diff->y * 12 + $diff->m;
+                                    $days = $diff->d;
                                     @endphp
 
                                     @if ($months > 0)
@@ -71,7 +71,6 @@
                                     @endif
                                 </p>
                             </div>
-
                         </div>
 
                         <!-- Niveau -->
