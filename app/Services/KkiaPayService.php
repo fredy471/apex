@@ -10,9 +10,9 @@ class FeexPayService
 {
     public function configurationError(): ?string
     {
-        $shopId = trim((string) config('services.feexpay.shop_id'));
-        $apiKey = trim((string) config('services.feexpay.api_key'));
-        $mode = strtoupper(trim((string) config('services.feexpay.mode', 'SANDBOX')));
+        $shopId = trim((string) config('services.kkiapay.shop_id'));
+        $apiKey = trim((string) config('services.kkiapay.api_key'));
+        $mode = strtoupper(trim((string) config('services.kkiapay.mode', 'SANDBOX')));
 
         if ($shopId === '' || $apiKey === '') {
             return 'Les identifiants FeexPay ne sont pas configurés.';

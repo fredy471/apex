@@ -138,7 +138,7 @@ Route::middleware(['auth', 'role:student'])
         Route::get('trainings/sessions/{trainingSession}/register', [StudentRegistrationController::class, 'create'])->name('registrations.create');
         Route::post('trainings/sessions/{trainingSession}/register', [StudentRegistrationController::class, 'store'])->name('registrations.store');
         Route::delete('registrations/{registration}', [StudentRegistrationController::class, 'destroy'])->name('registrations.destroy');
-        // Route::get('record', [StudentRecordController::class, 'download'])->name('record.download');
+        Route::get('record', [\App\Http\Controllers\Student\RecordController::class, 'download'])->name('record.download');
         Route::resource('courses', StudentCourseController::class)->only(['index', 'show']);
         Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
 
@@ -152,4 +152,4 @@ Route::middleware(['auth', 'role:student'])
 
 Route::post('webhooks/feexpay', FeexPayWebhookController::class)
     ->middleware('throttle:120,1')->name('webhooks.feexpay');
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

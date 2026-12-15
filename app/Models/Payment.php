@@ -7,7 +7,7 @@ use App\Enums\PaymentMethod;
 
 class Payment extends Model
 {
-    protected $fillable = ['enrollment_id', 'amount', 'payment_date', 'payment_method', 'reference', 'status', 'created_by'];
+    protected $fillable = ['enrollment_id', 'amount', 'payment_date', 'payment_method', 'reference', 'kkiapay_transaction_id', 'status', 'created_by'];
 
     protected function casts(): array
     {

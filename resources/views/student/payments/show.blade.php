@@ -43,7 +43,7 @@
      }"
     @click="if ($event.target.closest('.feexpay-button')) startPolling()">
 
-    @if ($buttonHtml)
+    <!-- @if ($buttonHtml)
     <div id="feexpay-button"></div>
     {!! $buttonHtml !!}
     <p class="mt-3 text-sm text-slate-600">Après le paiement, cette page se met à jour toute seule. Ne payez qu'une fois.</p>
@@ -56,6 +56,12 @@
         <a href="{{ route('student.payments.create', $payment->enrollment_id) }}" class="underline">Réessayer</a>
         <a href="{{ route('student.courses.show', $payment->enrollment_id) }}" class="underline">Retour au cours</a>
     </p>
+    @endif -->
+    @if (#buttonHtml)
+    <button type="button" id="kkiapay-pay"
+        class="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white">
+        Payer avec Kkiapay
+    </button>
     @endif
 </div>
 @endsection

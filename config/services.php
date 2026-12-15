@@ -35,13 +35,8 @@ return [
         ],
     ],
 
-    'feexpay' => [
-        'shop_id' => env('FEEXPAY_SHOP_ID'),
-        'api_key' => env('FEEXPAY_API_KEY'),
-        'mode' => env('FEEXPAY_MODE', 'SANDBOX'),
-        'callback_url' => env('FEEXPAY_CALLBACK_URL'),
-        'webhook_secret' => env('FEEXPAY_WEBHOOK_SECRET'),
-        'capture' => env('FEEXPAY_CAPTURE', false),
+    'kkiapay' => [
+        'public_key' => env('KKIAPAY_PUBLIC_KEY'),
     ],
 
 ];

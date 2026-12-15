@@ -16,7 +16,6 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-@stack('scripts')
 
 <body class="font-sans antialiased bg-[#F8FAFC] text-slate-800">
     <div x-data="{ sidebarOpen: false }" class="min-h-screen">
@@ -129,6 +128,7 @@
         });
     </script>
     @endif
+    @stack('scripts')
 </body>
 
 </html>

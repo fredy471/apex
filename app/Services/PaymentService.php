@@ -11,9 +11,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
+
 class PaymentService
 {
-    public function __construct(private readonly FeexPayService $feexpay) {}
+    public function __construct(private readonly KkiaPayService $kkiapay) {}
 
     /** Applique les règles 1 à 5 et 10, puis crée un paiement « en attente ». Le montant est fixé ici, pas par le navigateur. */
     public function start(Enrollment $enrollment, int $amount): Payment

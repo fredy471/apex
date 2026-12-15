@@ -191,17 +191,22 @@ $remaining = (int) ($s['remaining'] ?? 0);
         </div>
     </div>
 
-    {{-- Action principale --}}
-    <a href="{{ route('student.courses.show', $enrollment) }}"
-        aria-label="Suivre le cours {{ $training?->title }}"
-        class=" group mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary/90">
-        <span>Voir les details</span>
-        <i class="fa-solid fa-arrow-right text-[11px] transition-transform duration-200 group-hover:translate-x-0.5"></i>
-    </a>
-    @if ($s['remaining'] > 0)
-    <a href="{{ route('student.payments.create', $enrollment->id) }}"
-        class="mt-2 inline-block rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">
-        Payer
-    </a>
-    @endif
+    {{-- Actions en bas de carte --}}
+    <div class="mt-4 flex items-center gap-2">
+        <a href="{{ route('student.courses.show', $enrollment) }}"
+            aria-label="Suivre le cours {{ $training?->title }}"
+            class="group inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-primary/90">
+            <span>Voir les details</span>
+            <i class="fa-solid fa-arrow-right text-[11px] transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true"></i>
+        </a>
+
+        @if ($remaining > 0)
+        <a href="{{ route('student.payments.create', $enrollment->id) }}"
+            aria-label="Payer le solde pour {{ $training?->title }}"
+            class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#4662bf]/30 bg-[#4662bf]/5 px-3.5 py-2.5 text-xs font-bold text-[#4662bf] transition hover:border-[#4662bf]/50 hover:bg-[#4662bf]/10">
+            <i class="fa-solid fa-credit-card text-[11px]" aria-hidden="true"></i>
+            <span>Payer</span>
+        </a>
+        @endif
+    </div>
 </article>

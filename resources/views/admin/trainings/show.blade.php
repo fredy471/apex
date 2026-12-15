@@ -106,11 +106,11 @@
                                 <span class="font-bold text-slate-900 text-xs">
                                     Du {{ \Carbon\Carbon::parse($session->start_date)->format('d/m/Y') }} au {{ \Carbon\Carbon::parse($session->end_date)->format('d/m/Y') }}
                                 </span>
-                                <x-status-badge :status="$session->status"/>
+                                <x-status-badge :status="$session->status" />
                             </div>
                             <p class="text-[11px] text-slate-500">
                                 Formateur : <span class="font-medium text-slate-700">{{ $session->trainer?->user ? 
-                                $session->trainer->user->first_name . ' ' . $session->trainer->user->last_name : 'Non assigné' }}</span> <br/>
+                                $session->trainer->user->first_name . ' ' . $session->trainer->user->last_name : 'Non assigné' }}</span> <br />
                                 Places restantes : <span class="font-bold text-[#4662bf]">{{ $session->max_participants - ($session->enrollments_count ?? 0) }} / {{ $session->max_participants }}</span>
                             </p>
                         </div>
@@ -164,18 +164,59 @@
                         </div>
 
                         <!-- Formateur -->
-                        <div>
-                            <label class="block text-xs font-bold uppercase tracking-wider text-black mb-2">Formateur assigné</label>
-                            <select name="trainer_id"
-                                class="w-full px-4 py-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition overflow-visible">
-                                <option value="">Sélectionner un formateur</option>
-                                @foreach($trainers ?? [] as $trainer)
-                                <option value="{{ $trainer->id }}">
-                                    {{ $trainer->user->first_name ?? 'NOm absent'}}
-                                    {{ $trainer->user->last_name ?? 'Prenom absent'}}
-                                </option>
-                                @endforeach
-                            </select>
+                        <div class="min-w-0"
+                            x-data="{
+         open: false,
+         selected: @js((string) old('trainer_id', '')),
+         options: @js(
+             collect($trainers ?? [])->map(fn ($t) => [
+                 'id' => (string) $t->id,
+                 'label' => trim(($t->user->first_name ?? 'Nom absent') . ' ' . ($t->user->last_name ?? 'Prénom absent')),
+             ])->values()
+         ),
+         get selectedLabel() {
+             if (!this.selected) return 'Sélectionner un formateur';
+             const found = this.options.find(o => o.id === this.selected);
+             return found ? found.label : 'Sélectionner un formateur';
+         }
+     }"
+                            @keydown.escape.window="open = false">
+
+                            <label class="block text-xs font-bold uppercase tracking-wider text-black mb-2">
+                                Formateur assigné
+                            </label>
+
+                            <input type="hidden" name="trainer_id" :value="selected">
+
+                            <div class="relative">
+                                <button type="button"
+                                    @click="open = !open"
+                                    :aria-expanded="open"
+                                    class="w-full px-4 py-3 bg-white border border-slate-200/80 rounded-xl text-xs text-left flex items-center justify-between gap-2 focus:outline-none focus:border-[#4662bf] focus:ring-2 focus:ring-[#4662bf]/20 transition">
+                                    <span class="truncate" :class="selected ? 'text-slate-900 font-medium' : 'text-slate-500'" x-text="selectedLabel"></span>
+                                    <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-150"
+                                        :class="open ? 'rotate-180' : ''" aria-hidden="true"></i>
+                                </button>
+
+                                <div x-show="open" x-cloak @click.outside="open = false" x-transition.opacity.duration.120ms
+                                    class="absolute left-0 right-0 z-30 mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                                    <button type="button"
+                                        @click="selected = ''; open = false"
+                                        class="w-full px-4 py-2.5 text-left text-xs transition hover:bg-slate-50"
+                                        :class="selected === '' ? 'bg-[#4662bf]/10 text-[#4662bf] font-semibold' : 'text-slate-500'">
+                                        Sélectionner un formateur
+                                    </button>
+
+                                    <template x-for="opt in options" :key="opt.id">
+                                        <button type="button"
+                                            @click="selected = opt.id; open = false"
+                                            class="w-full px-4 py-2.5 text-left text-xs transition hover:bg-slate-50 truncate"
+                                            :class="selected === opt.id ? 'bg-[#4662bf]/10 text-[#4662bf] font-semibold' : 'text-slate-800'"
+                                            x-text="opt.label">
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
                             @error('trainer_id') <p class="text-rose-600 text-[11px] mt-1">{{ $message }}</p> @enderror
                         </div>
                     </div>
