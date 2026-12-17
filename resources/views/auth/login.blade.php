@@ -1,6 +1,5 @@
 @extends('layouts.guest')
 @section('content')
-<x-auth-session-status class="mb-4" :status="session('status')" />
 
 <div class="min-h-[calc(100vh-96px)] flex items-center justify-center bg-slate-50 py-10 px-4 sm:px-6 lg:px-8">
 

@@ -8,12 +8,10 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
-use App\Models\RegistrationRequest;
 
 class RegistrationRequestApproved extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable;
 
     public int $tries = 3;
     public array $backoff = [60, 300, 900];
@@ -22,11 +20,13 @@ class RegistrationRequestApproved extends Mailable implements ShouldQueue
      * Create a new message instance.
      */
     public function __construct(
-        public RegistrationRequest $registrationRequest,
+        public string $firstName,
+        public string $trainingTitle,
+        public string $startDate,
+        public string $endDate,
         public string $url,
         public bool $isNewAccount,
     ) {
-        $this->registrationRequest->loadMissing('trainingSession.training');
         $this->afterCommit();
     }
 
@@ -48,7 +48,12 @@ class RegistrationRequestApproved extends Mailable implements ShouldQueue
         return new Content(
             markdown: 'mail.registration-request-approved',
             with: [
-                'url' => config('app.url') . route('login', [], false),
+                'firstName' => $this->firstName,
+                'trainingTitle' => $this->trainingTitle,
+                'startDate' => $this->startDate,
+                'endDate' => $this->endDate,
+                'url' => $this->url,
+                'isNewAccount' => $this->isNewAccount,
             ],
         );
     }

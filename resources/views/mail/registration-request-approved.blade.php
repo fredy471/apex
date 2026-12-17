@@ -1,12 +1,12 @@
 <x-mail::message>
-# Bonjour {{ $registrationRequest->first_name }},
+# Bonjour {{ $firstName }},
 
 Nous avons le plaisir de vous informer que votre demande d'inscription a été **acceptée**.
 
 <x-mail::panel>
-**Formation :** {{ $registrationRequest->trainingSession->training->title }}<br>
-**Début :** {{ \Carbon\Carbon::parse($registrationRequest->trainingSession->start_date)->translatedFormat('d F Y') }}<br>
-**Fin :** {{ \Carbon\Carbon::parse($registrationRequest->trainingSession->end_date)->translatedFormat('d F Y') }}
+**Formation :** {{ $trainingTitle }}<br>
+**Début :** {{ \Carbon\Carbon::parse($startDate)->translatedFormat('d F Y') }}<br>
+**Fin :** {{ \Carbon\Carbon::parse($endDate)->translatedFormat('d F Y') }}
 </x-mail::panel>
 
 @if ($isNewAccount)

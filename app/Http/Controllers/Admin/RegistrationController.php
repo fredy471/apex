@@ -163,7 +163,14 @@ class RegistrationController extends Controller
                     : route('login');
 
                 Mail::to($user->email)->queue(
-                    new RegistrationRequestApproved($registration, $url, $isNew)
+                    new RegistrationRequestApproved(
+                        firstName: $registration->first_name,
+                        trainingTitle: $training->title,
+                        startDate: $session->start_date->toDateString(),
+                        endDate: $session->end_date->toDateString(),
+                        url: $url,
+                        isNewAccount: $isNew,
+                    )
                 );
 
                 return 'approved';

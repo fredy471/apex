@@ -28,18 +28,32 @@ class PasswordResetLinkController extends Controller
     {
         $request->validate([
             'email' => ['required', 'email'],
+        ], [
+            'email.required' => 'Veuillez saisir votre adresse e-mail.',
+            'email.email' => 'Veuillez saisir une adresse e-mail valide.',
         ]);
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        $status = Password::sendResetLink(['email' => $request->input('email')]);
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
-                    : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => __($status)]);
+        if (in_array($status, [Password::RESET_LINK_SENT, Password::INVALID_USER], true)) {
+            return back()->with(
+                'status',
+                'Si cette adresse est associée à un compte, un courriel contenant les instructions de réinitialisation sera envoyé.'
+            );
+        }
+
+        if ($status === Password::RESET_THROTTLED) {
+            return back()->withInput($request->only('email'))
+                ->withErrors([
+                    'email' => 'Une demande vient d’être envoyée récemment. Veuillez patienter avant d’en demander une autre.',
+                ]);
+        }
+
+        report(new \RuntimeException("Statut inattendu du broker de mot de passe : {$status}"));
+
+        return back()->withInput($request->only('email'))
+            ->withErrors([
+                'email' => 'Impossible de traiter votre demande pour le moment. Veuillez réessayer.',
+            ]);
     }
 }

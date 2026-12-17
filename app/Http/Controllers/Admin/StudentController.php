@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StudentFormRequest;
 use Illuminate\Http\RedirectResponse;
+use App\Mail\RegistrationRequestApproved;
 use App\Models\User;
 use App\Models\Student;
 use Illuminate\Support\Facades\Log;
@@ -112,7 +113,7 @@ class StudentController extends Controller
         $validated = $request->validated();
 
         try {
-            DB::transaction(function () use ($trainingSession, $validated) {
+            $user = DB::transaction(function () use ($trainingSession, $validated) {
 
                 // 1. Verrouiller la session
                 $lockedSession = TrainingSession::query()
@@ -129,6 +130,10 @@ class StudentController extends Controller
                     throw new \DomainException($eligibility['message']);
                 }
 
+                $training = $lockedSession->training()
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
                 // 3. Créer le compte utilisateur
                 $user = User::create([
                     'first_name' => $validated['first_name'],
@@ -139,6 +144,7 @@ class StudentController extends Controller
                     'date_of_birth' => $validated['date_of_birth'],
                     'password' => Hash::make(Str::random(20)),
                 ]);
+                $user->assignRole('student');
 
                 // 4. Créer le profil étudiant
                 $student = Student::create([
@@ -150,12 +156,15 @@ class StudentController extends Controller
                 $student->enrollments()->create([
                     'training_session_id' => $lockedSession->id,
                     'status' => EnrollmentStatus::ACTIVE,
+                    'amount' => $training->price,
                 ]);
 
 
                 Log::info('Nouvel étudiant créé', [
                     'student_id' => $student->id,
                 ]);
+
+                return $user;
             });
 
             $url = route('password.reset', [
@@ -164,7 +173,14 @@ class StudentController extends Controller
             ]);
 
             Mail::to($user->email)->queue(
-                new RegistrationRequestApproved($user, $url)
+                new RegistrationRequestApproved(
+                    firstName: $user->first_name,
+                    trainingTitle: $trainingSession->training->title,
+                    startDate: $trainingSession->start_date->toDateString(),
+                    endDate: $trainingSession->end_date->toDateString(),
+                    url: $url,
+                    isNewAccount: true,
+                )
             );
 
             return back()->with(
