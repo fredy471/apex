@@ -16,6 +16,7 @@ use App\Models\TrainingSession;
 use App\Enums\PaymentStatus;
 use App\Services\RegistrationEligibilityService;
 use App\Models\Training;
+use App\Models\Evaluation;
 use Illuminate\Http\Request;
 use App\Enums\EnrollmentStatus;
 use Illuminate\Support\Facades\Mail;
@@ -86,7 +87,21 @@ class StudentController extends Controller
             'enrollments.trainingSession.training',
             'payments' => fn($query) => $query->where('payments.status', PaymentStatus::VALIDE->value),
         ]);
-        return view('admin.students.show', compact('student'));
+
+        $evaluations = Evaluation::query()
+            ->whereIn(
+                'training_session_id',
+                $student->enrollments()->select('training_session_id')
+            )
+            ->with([
+                'trainingSession.training',
+                'evaluationResults' => fn($query) => $query->where('student_id', $student->id),
+            ])
+            ->orderBy('evaluation_date')
+            ->orderBy('id')
+            ->get();
+
+        return view('admin.students.show', compact('student', 'evaluations'));
     }
 
     public function store(

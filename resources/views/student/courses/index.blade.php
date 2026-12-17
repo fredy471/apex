@@ -118,9 +118,5 @@ $groupsCount = $groups->count();
         </div>
         @endforelse
     </div>
-
 </div>
-@push('scripts')
-<script src="https://cdn.kkiapay.me/k.js"></script>
-@endpush
 @endsection

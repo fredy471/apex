@@ -22,7 +22,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('payments', function (Blueprint $table) {
-            $table->dropUnique('kkiapay_transaction');
+           $table->dropUnique(['kkiapay_transaction_id']);
         });
     }
 };

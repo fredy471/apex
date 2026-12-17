@@ -14,7 +14,7 @@ class ReconcilePayments extends Command
      */
     protected $signature = 'payments:reconcile';
 
-    protected $description = 'Vérifie les paiements FeexPay encore en attente';
+    protected $description = 'Vérifie les paiements FedaPay encore en attente';
 
     public function handle(PaymentService $payments): int
     {

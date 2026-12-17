@@ -94,9 +94,12 @@ it('renders the FeexPay button without blocking it on a server-side shop lookup'
 });
 
 it('rejects a webhook with an invalid signature', function () {
-    $this->post(route('webhooks.feexpay'), [], [
-        'X-FeexPay-Timestamp' => (string) time(),
-        'X-FeexPay-Delivery-Id' => 'test-delivery',
-        'X-FeexPay-Signature' => 'v1=invalid',
-    ])->assertUnauthorized();
+    config()->set('services.fedapay.webhook_secret', 'test-webhook-secret');
+    $timestamp = time();
+    $payload = '{"name":"transaction.approved","object":{"id":"562586"}}';
+
+    $this->call('POST', route('webhooks.fedapay'), [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_X_FEDAPAY_SIGNATURE' => "t={$timestamp},s=invalid",
+    ], $payload)->assertBadRequest();
 });

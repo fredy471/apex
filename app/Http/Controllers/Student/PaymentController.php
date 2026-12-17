@@ -7,11 +7,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Services\EnrollmentBalance;
-use App\Services\FeexPayService;
+use App\Services\FedaPayService;
 use App\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
@@ -23,14 +24,14 @@ class PaymentController extends Controller
         abort_unless($student, 403);
 
         $payments = Payment::query()
-            ->whereHas('enrollment', fn ($query) => $query->where('student_id', $student->id))
+            ->whereHas('enrollment', fn($query) => $query->where('student_id', $student->id))
             ->with('enrollment.trainingSession.training')
             ->latest('payment_date')
             ->latest('id')
             ->paginate(15);
 
         $pending = Payment::query()
-            ->whereHas('enrollment', fn ($query) => $query->where('student_id', $student->id))
+            ->whereHas('enrollment', fn($query) => $query->where('student_id', $student->id))
             ->where('status', PaymentStatus::EN_ATTENTE)
             ->sum('amount');
 
@@ -75,24 +76,60 @@ class PaymentController extends Controller
         return redirect()->route('student.payments.show', $payment->id);
     }
 
-    public function show(Request $request, string $payment, FeexPayService $feexpay): View
+
+    public function show(Request $request, string $payment, FedaPayService $fedapay): View|RedirectResponse
     {
-        $payment = $this->ownPayment($request, $payment)->load('enrollment.trainingSession.training');
-        $integrationError = $feexpay->configurationError();
+        $ownedPayment = $this->ownPayment($request, $payment);
 
-        $buttonHtml = $payment->status === PaymentStatus::EN_ATTENTE && $integrationError === null
-            ? $feexpay->buttonHtml(
-                $payment,
-                'feexpay-button',
-                route('student.payments.return', $payment->id),
-                route('student.payments.failed', $payment->id),
-            )
-            : null;
+        $integrationError = $fedapay->configurationError();
+        $paymentUrl = null;
 
-        return view('student.payments.show', compact('payment', 'buttonHtml', 'integrationError'));
+        if ($ownedPayment->status !== PaymentStatus::EN_ATTENTE) {
+            return redirect()->route('student.payments.index')
+                ->with('info', 'Ce paiement n\'est plus en attente');
+        }
+
+
+        if (! $integrationError) {
+
+            try {
+                $paymentUrl = DB::transaction(function () use (
+                    $ownedPayment,
+                    $fedapay
+                ) {
+                    $lockedPayment = Payment::whereKey($ownedPayment->id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    if ($lockedPayment->status !== PaymentStatus::EN_ATTENTE) {
+                        return null;
+                    }
+
+                    return $fedapay->createTransaction(
+                        $lockedPayment
+                    )['payment_url'];
+                });
+            } catch (\Throwable $e) {
+                Log::error('Impossible de préparer le paiement FedaPay', [
+                    'payment_id' => $ownedPayment->id,
+                    'error' => $e->getMessage(),
+                ]);
+
+                $integrationError = 'Impossible de préparer le paiement. Veuillez réessayer.';
+            }
+        }
+
+        $payment = $ownedPayment->load(
+            'enrollment.trainingSession.training'
+        );
+
+        return view('student.payments.show', compact(
+            'payment',
+            'paymentUrl',
+            'integrationError'
+        ));
     }
 
-    /** Interrogée toutes les 5 secondes par la page d'attente. */
     public function status(Request $request, string $payment, PaymentService $payments): JsonResponse
     {
         $result = $payments->confirm($this->ownPayment($request, $payment));
@@ -100,22 +137,18 @@ class PaymentController extends Controller
         return response()->json(['status' => $result->status->value]);
     }
 
-    /** Retour du navigateur après paiement : ce qu'il transmet n'est qu'une piste, la preuve vient de FeexPay. */
-    public function returned(Request $request, string $payment, PaymentService $payments): RedirectResponse
+    public function returned(Request $request, string $payment): View
     {
-        Log::info('Retour FeexPay (succès)', ['query' => $request->query()]);   // temporaire : découvrir les paramètres réels
-
         $model = $this->ownPayment($request, $payment);
-        $reference = $request->query('reference');                               // À CONFIRMER : nom réel du paramètre
 
-        $payments->confirm($model, is_string($reference) ? $reference : null);
-
-        return redirect()->route('student.payments.show', $model->id);
+        return view('student.payments.callback', [
+            'payment' => $model,
+        ]);
     }
 
     public function failed(Request $request, string $payment): RedirectResponse
     {
-        Log::info('Retour FeexPay (échec)', ['query' => $request->query()]);
+        Log::info('Retour FedaPay (échec)', ['query' => $request->query()]);
 
         return redirect()->route('student.payments.show', $this->ownPayment($request, $payment)->id)
             ->with('error', 'Le paiement n\'a pas abouti. Vous pouvez réessayer.');
@@ -135,6 +168,6 @@ class PaymentController extends Controller
         $student = $request->user()->student;
         abort_unless($student, 403);
 
-        return Payment::whereHas('enrollment', fn ($q) => $q->where('student_id', $student->id))->findOrFail($id);
+        return Payment::whereHas('enrollment', fn($q) => $q->where('student_id', $student->id))->findOrFail($id);
     }
 }

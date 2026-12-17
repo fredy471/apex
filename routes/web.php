@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\StudentController as AdminStudentController;
 use App\Http\Controllers\Admin\TrainerController as AdminTrainerController;
 use App\Http\Controllers\Admin\TrainingController as AdminTrainingController;
 use App\Http\Controllers\Admin\TrainingSessionController as AdminTrainingSessionController;
+
 //  import admin
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\AboutController as PublicAboutController;
@@ -14,19 +15,22 @@ use App\Http\Controllers\Public\ContactController as PublicContactController;
 use App\Http\Controllers\Public\HomeController as PublicHomeController;
 use App\Http\Controllers\Public\RegistrationController as PublicRegistrationController;
 use App\Http\Controllers\Public\TrainingController as PublicTrainingController;
-// import trainer
+
+// import student
 use App\Http\Controllers\Student\CourseController as StudentCourseController;
-use App\Http\Controllers\Student\PaymentController;
+use App\Http\Controllers\Student\PaymentController as StudentPaymentController;
 use App\Http\Controllers\Student\RecordController as StudentRecordController;
 use App\Http\Controllers\Student\RegistrationController as StudentRegistrationController;
 use App\Http\Controllers\Student\TrainingController as StudentTrainingController;
-// import student
+use App\Http\Controllers\FedaPayWebhookController;
+
+// import trainer
 use App\Http\Controllers\Trainer\AttendanceRecordController;
 use App\Http\Controllers\Trainer\AttendanceSessionController;
 use App\Http\Controllers\Trainer\DashboardController as TrainerDashboardController;
 use App\Http\Controllers\Trainer\EvaluationController;
 use App\Http\Controllers\Trainer\SessionController as TrainerSessionController;
-use App\Http\Controllers\Webhooks\FeexPayWebhookController;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -140,16 +144,19 @@ Route::middleware(['auth', 'role:student'])
         Route::delete('registrations/{registration}', [StudentRegistrationController::class, 'destroy'])->name('registrations.destroy');
         Route::get('record', [\App\Http\Controllers\Student\RecordController::class, 'download'])->name('record.download');
         Route::resource('courses', StudentCourseController::class)->only(['index', 'show']);
-        Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
+        Route::get('payments', [StudentPaymentController::class, 'index'])->name('payments.index');
 
-        Route::get('courses/{course}/pay', [PaymentController::class, 'create'])->whereNumber('course')->name('payments.create');
-        Route::post('courses/{course}/pay', [PaymentController::class, 'store'])->whereNumber('course')->name('payments.store');
-        Route::get('payments/{payment}', [PaymentController::class, 'show'])->whereNumber('payment')->name('payments.show');
-        Route::get('payments/{payment}/status', [PaymentController::class, 'status'])->whereNumber('payment')->middleware('throttle:30,1')->name('payments.status');
-        Route::get('payments/{payment}/return', [PaymentController::class, 'returned'])->whereNumber('payment')->name('payments.return');
-        Route::get('payments/{payment}/failed', [PaymentController::class, 'failed'])->whereNumber('payment')->name('payments.failed');
+        Route::get('courses/{course}/pay', [StudentPaymentController::class, 'create'])->whereNumber('course')->name('payments.create');
+        Route::post('courses/{course}/pay', [StudentPaymentController::class, 'store'])->whereNumber('course')->name('payments.store');
+        Route::get('payments/{payment}', [StudentPaymentController::class, 'show'])->whereNumber('payment')->name('payments.show');
+        Route::get('payments/{payment}/status', [StudentPaymentController::class, 'status'])->whereNumber('payment')->middleware('throttle:30,1')->name('payments.status');
+        Route::get('payments/{payment}/return', [StudentPaymentController::class, 'returned'])->whereNumber('payment')->name('payments.return');
+        Route::get('payments/{payment}/failed', [StudentPaymentController::class, 'failed'])->whereNumber('payment')->name('payments.failed');
+        Route::get('payments/{payment}/return', [StudentPaymentController::class, 'returned'])->whereNumber('payment')->name('payments.return');
     });
+Route::post('/webhooks/fedapay', FedaPayWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('webhooks.fedapay');
 
-Route::post('webhooks/feexpay', FeexPayWebhookController::class)
-    ->middleware('throttle:120,1')->name('webhooks.feexpay');
+
 require __DIR__ . '/auth.php';

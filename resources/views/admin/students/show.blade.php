@@ -180,6 +180,64 @@
 
     </div>
 
+    <!-- Résultats des évaluations -->
+    <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100">
+            <h2 class="font-bold text-slate-900 text-sm">Résultats des évaluations</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Notes de cet étudiant pour les sessions auxquelles il est inscrit.</p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="bg-slate-50/70 text-slate-400 border-b border-slate-100 uppercase tracking-wider text-[10px]">
+                        <th class="py-3 px-5 font-semibold">Formation</th>
+                        <th class="py-3 px-5 font-semibold">Évaluation</th>
+                        <th class="py-3 px-5 font-semibold">Date</th>
+                        <th class="py-3 px-5 font-semibold text-right">Résultat</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse($evaluations as $evaluation)
+                        @php
+                            $note = $evaluation->evaluationResults->first()?->note;
+                        @endphp
+                        <tr class="hover:bg-slate-50/50 transition">
+                            <td class="py-3.5 px-5 font-semibold text-slate-800">
+                                {{ $evaluation->trainingSession?->training?->title ?? 'Formation supprimée' }}
+                                @if($evaluation->trainingSession?->start_date)
+                                    <p class="mt-1 text-[11px] font-normal text-slate-400">
+                                        Session du {{ $evaluation->trainingSession->start_date->format('d/m/Y') }}
+                                        @if($evaluation->trainingSession->end_date)
+                                            au {{ $evaluation->trainingSession->end_date->format('d/m/Y') }}
+                                        @endif
+                                    </p>
+                                @endif
+                            </td>
+                            <td class="py-3.5 px-5 font-semibold text-slate-900">
+                                {{ $evaluation->title }}
+                            </td>
+                            <td class="py-3.5 px-5 text-slate-600 whitespace-nowrap">
+                                {{ $evaluation->evaluation_date?->format('d/m/Y') ?? '-' }}
+                            </td>
+                            <td class="py-3.5 px-5 text-right font-bold text-slate-900 whitespace-nowrap">
+                                {{ $note !== null
+                                    ? rtrim(rtrim(number_format((float) $note, 2, ',', ''), '0'), ',') . ' / 20'
+                                    : 'Non noté' }}
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="py-10 text-center text-slate-400 text-xs">
+                                Aucune évaluation enregistrée pour les sessions de cet étudiant.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <!-- Historique des paiements validés -->
     <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100">

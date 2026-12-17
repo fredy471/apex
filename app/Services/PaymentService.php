@@ -11,38 +11,65 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-
 class PaymentService
 {
-    public function __construct(private readonly KkiaPayService $kkiapay) {}
+    public function __construct(
+        private readonly FedaPayService $fedapay
+    ) {}
 
-    /** Applique les règles 1 à 5 et 10, puis crée un paiement « en attente ». Le montant est fixé ici, pas par le navigateur. */
+    /**
+     * Crée un paiement en attente après vérification
+     * des règles financières.
+     */
     public function start(Enrollment $enrollment, int $amount): Payment
     {
         return DB::transaction(function () use ($enrollment, $amount) {
-            // Verrou sur l'inscription : deux demandes simultanées passent l'une après l'autre
-            $locked = Enrollment::active()->whereKey($enrollment->id)->lockForUpdate()->first();
 
-            if (! $locked) {                                                         // règle 1
-                throw new \DomainException('Seules les inscriptions actives peuvent recevoir des paiements.');
+            $locked = Enrollment::active()
+                ->whereKey($enrollment->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $locked) {
+                throw new \DomainException(
+                    'Seules les inscriptions actives peuvent recevoir des paiements.'
+                );
             }
 
             $balance = EnrollmentBalance::of($locked);
 
-            if ($balance->isSettled()) {                                             // règle 10
-                throw new \DomainException('Cette inscription est déjà soldée.');
+            if ($balance->isSettled()) {
+                throw new \DomainException(
+                    'Cette inscription est déjà soldée.'
+                );
             }
+
             if ($balance->pending > 0) {
-                throw new \DomainException('Un paiement est déjà en cours pour cette inscription. Attendez son résultat.');
+                throw new \DomainException(
+                    'Un paiement est déjà en cours pour cette inscription. Attendez son résultat.'
+                );
             }
-            if ($amount <= 0) {                                                      // règle 4
-                throw new \DomainException('Le montant doit être supérieur à zéro.');
+
+            if ($amount <= 0) {
+                throw new \DomainException(
+                    'Le montant doit être supérieur à zéro.'
+                );
             }
-            if ($amount > $balance->remaining()) {                                   // règle 5
-                throw new \DomainException('Le montant dépasse le solde restant ('.number_format($balance->remaining(), 0, ',', ' ').' FCFA).');
+
+            if ($amount > $balance->remaining()) {
+                throw new \DomainException(
+                    'Le montant dépasse le solde restant ('
+                        . number_format($balance->remaining(), 0, ',', ' ')
+                        . ' FCFA).'
+                );
             }
-            if ($amount < $balance->minimumNext()) {                                 // règles 2 et 3
-                throw new \DomainException('Le premier paiement doit être d\'au moins '.number_format($balance->minimumNext(), 0, ',', ' ').' FCFA (50 % du montant total).');
+
+            if ($amount < $balance->minimumNext()) {
+                throw new \DomainException(
+                    'Le premier paiement doit être d\'au moins '
+                        . number_format($balance->minimumNext(), 0, ',', ' ')
+                        . ' FCFA (50 % du montant total).'
+                );
             }
 
             return Payment::query()->forceCreate([
@@ -56,64 +83,113 @@ class PaymentService
         });
     }
 
-    /** Règles 5 et 8 : confirmation unique. Seule la réponse de FeexPay fait foi. */
-    public function confirm(Payment $payment, ?string $reportedReference = null): Payment
+
+    /**
+     * Vérifie le paiement auprès de FedaPay.
+     * Seule la confirmation de l'API fait foi.
+     */
+    public function confirm(Payment $payment): Payment
     {
         if ($payment->status !== PaymentStatus::EN_ATTENTE) {
-            return $payment;                                   // règle 8 : déjà traité
+            return $payment;
         }
-
-        // La référence la plus récente (notification signée, retour du navigateur) passe avant l'ancienne :
-        // l'étudiant peut retenter dans le modal, ce qui crée une nouvelle transaction FeexPay
-        $reference = $reportedReference ?: $payment->feexpay_reference;
+        $reference = $payment->fedapay_transaction_id;
 
         if (! $reference) {
             return $payment;
         }
+        $result = $this->fedapay->getPaymentStatus($reference);
+        $state = $result['state'];
 
-        $result = $this->feexpay->getPaymentStatus($reference);
-
-        if ($result['state'] !== 'successful') {
-            return $payment;                                   // échoué ou en attente : on n'agit pas
+        if ($state === PaymentStatus::EN_ATTENTE) {
+            return $payment;
         }
 
         try {
-            return DB::transaction(function () use ($payment, $reference, $result) {
-                $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            return DB::transaction(function () use (
+                $payment,
+                $reference,
+                $result,
+                $state
+            ) {
+                $locked = Payment::query()
+                    ->whereKey($payment->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
+                // Idempotence : un paiement déjà traité ne doit plus être modifié.
                 if ($locked->status !== PaymentStatus::EN_ATTENTE) {
-                    return $locked;                            // confirmé entre-temps par une autre requête
+                    return $locked;
                 }
 
-                $enrollment = Enrollment::whereKey($locked->enrollment_id)->lockForUpdate()->firstOrFail();
+                // Un paiement refusé ou annulé par FedaPay.
+                if ($state === PaymentStatus::REJETE) {
+                    $locked->forceFill([
+                        'status' => PaymentStatus::REJETE,
+                    ])->save();
 
-                $exactAmount = $result['amount'] === (int) $locked->amount;
-                $fitsBalance = (int) $locked->amount <= EnrollmentBalance::of($enrollment)->remaining();   // règle 5, revérifiée
+                    return $locked;
+                }
+
+                // On ne poursuit que si FedaPay confirme la réussite.
+                if ($state !== PaymentStatus::VALIDE) {
+                    return $locked;
+                }
+
+                $enrollment = Enrollment::query()
+                    ->whereKey($locked->enrollment_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $exactAmount = $result['amount'] !== null
+                    && $result['amount'] === (int) $locked->amount;
+
+                $fitsBalance = (int) $locked->amount
+                    <= EnrollmentBalance::of($enrollment)->remaining();
 
                 if (! $exactAmount || ! $fitsBalance) {
-                    Log::critical('Paiement encaissé mais non appliqué : régularisation à traiter', [
-                        'payment_id' => $locked->id,
-                        'feexpay_reference' => $reference,
-                    ]);
+                    Log::critical(
+                        'Paiement FedaPay approuvé mais anomalie financière détectée.',
+                        [
+                            'payment_id' => $locked->id,
+                            'fedapay_transaction_id' => $reference,
+                            'expected_amount' => (int) $locked->amount,
+                            'received_amount' => $result['amount'],
+                            'fits_balance' => $fitsBalance,
+                        ]
+                    );
 
-                    return tap($locked, fn ($p) => $p->forceFill(['status' => PaymentStatus::REJETE, 'feexpay_reference' => $reference])->save());
+                    // Ne pas déclarer REJETE un paiement réellement encaissé.
+                    // Il reste en attente de régularisation manuelle.
+                    return $locked;
                 }
 
-                return tap($locked, fn ($p) => $p->forceFill([
+                $locked->forceFill([
                     'status' => PaymentStatus::VALIDE,
-                    'feexpay_reference' => $reference,
+                    'fedapay_transaction_id' => $reference,
                     'payment_date' => today(),
-                ])->save());
+                ])->save();
+
+                return $locked;
             });
-        } catch (UniqueConstraintViolationException) {
-            // Cette référence FeexPay est déjà liée à un autre paiement : on ne la réutilise pas
-            Log::critical('Référence FeexPay déjà utilisée', ['payment_id' => $payment->id, 'feexpay_reference' => $reference]);
+        } catch (UniqueConstraintViolationException $e) {
+            Log::critical(
+                'Transaction FedaPay déjà associée à un autre paiement.',
+                [
+                    'payment_id' => $payment->id,
+                    'fedapay_transaction_id' => $reference,
+                    'error' => $e->getMessage(),
+                ]
+            );
 
             return $payment;
         }
     }
 
-    /** Rattrapage : confirme ce qui peut l'être, puis expire les paiements abandonnés. */
+
+    /**
+     * Rattrapage des paiements en attente.
+     */
     public function reconcile(Payment $payment): void
     {
         $this->confirm($payment);
