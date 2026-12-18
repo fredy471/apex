@@ -2,9 +2,10 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Training;
 use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class TrainingSeeder extends Seeder
@@ -14,10 +15,48 @@ class TrainingSeeder extends Seeder
         $admin = User::where('email', 'admin@example.com')
             ->firstOrFail();
 
-        $trainings = [
+        $this->seedFor($admin);
+    }
+
+    public function seedFor(User $admin): Collection
+    {
+        return DB::transaction(function () use ($admin): Collection {
+            $trainings = collect();
+
+            foreach ($this->trainingData() as $item) {
+                $objectives = $item['objectives'];
+                unset($item['objectives']);
+
+                $training = Training::query()->firstOrCreate(
+                    ['title' => $item['title']],
+                    [...$item, 'created_by' => $admin->id],
+                );
+
+                if (! $training->image) {
+                    $training->update(['image' => $item['image']]);
+                }
+
+                foreach ($objectives as $index => $title) {
+                    $training->objectives()->firstOrCreate(
+                        ['title' => $title],
+                        ['order' => $index + 1],
+                    );
+                }
+
+                $trainings->push($training);
+            }
+
+            return $trainings;
+        });
+    }
+
+    private function trainingData(): array
+    {
+        return [
             [
                 'title' => 'Développement Web',
                 'description' => 'Apprenez à concevoir et développer des applications web modernes.',
+                'image' => 'images/formations/developpement_web.jpg',
                 'price' => 150000,
                 'objectives' => [
                     'Maîtriser HTML5, CSS3 et JavaScript.',
@@ -28,6 +67,7 @@ class TrainingSeeder extends Seeder
             [
                 'title' => 'Marketing Digital',
                 'description' => 'Maîtrisez les fondamentaux du marketing digital.',
+                'image' => 'images/formations/digital_marketing.jpg',
                 'price' => 100000,
                 'objectives' => [
                     'Identifier les cibles et analyser la concurrence.',
@@ -38,6 +78,7 @@ class TrainingSeeder extends Seeder
             [
                 'title' => 'Design Graphique',
                 'description' => 'Découvrez les bases du design graphique et de la création visuelle.',
+                'image' => 'images/formations/pexels-medialensking-36788989.jpg',
                 'price' => 120000,
                 'objectives' => [
                     'Maîtriser les principes de composition visuelle.',
@@ -48,6 +89,7 @@ class TrainingSeeder extends Seeder
             [
                 'title' => 'Gestion de Projet',
                 'description' => 'Apprenez à organiser, planifier et piloter un projet.',
+                'image' => 'images/formations/gestion_de_projet.jpg',
                 'price' => 110000,
                 'objectives' => [
                     'Définir les objectifs et le périmètre d’un projet.',
@@ -58,6 +100,7 @@ class TrainingSeeder extends Seeder
             [
                 'title' => 'Bureautique',
                 'description' => 'Maîtrisez les outils essentiels de la bureautique.',
+                'image' => 'images/formations/pexels-tima-miroshnichenko-6861089.jpg',
                 'price' => 75000,
                 'objectives' => [
                     'Rédiger et mettre en forme des documents.',
@@ -68,6 +111,7 @@ class TrainingSeeder extends Seeder
             [
                 'title' => 'Entrepreneuriat',
                 'description' => 'Découvrez les bases de la création et de la gestion d’entreprise.',
+                'image' => 'images/formations/pexels-tima-miroshnichenko-6612234.jpg',
                 'price' => 130000,
                 'objectives' => [
                     'Identifier une opportunité entrepreneuriale.',
@@ -76,26 +120,5 @@ class TrainingSeeder extends Seeder
                 ],
             ],
         ];
-
-        DB::transaction(function () use ($trainings, $admin) {
-            foreach ($trainings as $item) {
-                $objectives = $item['objectives'];
-
-                unset($item['objectives']);
-
-                $training = Training::factory()->create([
-                    ...$item,
-                    'created_by' => $admin->id,
-                ]);
-
-                foreach ($objectives as $index => $title) {
-                    $training->objectives()->create([
-                        'title' => $title,
-                        'order' => $index + 1,
-                    ]);
-                }
-            }
-        });
     }
 }
-

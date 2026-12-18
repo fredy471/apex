@@ -25,7 +25,17 @@ class Training extends Model
 
     public function getImageUrlAttribute(): ?string
     {
-        if (! $this->image || ! Storage::disk('public')->exists($this->image)) {
+        if (! $this->image) {
+            return null;
+        }
+
+        if (str_starts_with($this->image, 'images/formations/')) {
+            return is_file(public_path($this->image))
+                ? asset($this->image)
+                : null;
+        }
+
+        if (! Storage::disk('public')->exists($this->image)) {
             return null;
         }
 

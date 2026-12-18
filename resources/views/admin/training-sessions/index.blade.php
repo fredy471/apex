@@ -62,9 +62,9 @@
                             <div class="font-bold text-slate-900 text-sm">
                                 {{ $session->training->title ?? 'Formation' }}
                             </div>
-                            @if (!is_null($session->price))
+                            @if (!is_null($session->training->price))
                             <div class="text-[11px] text-slate-400">
-                                {{ number_format($session->price, 0, ',', ' ') }} FCFA
+                                {{ number_format($session->training->price, 0, ',', ' ') }} FCFA
                             </div>
                             @endif
                         </td>

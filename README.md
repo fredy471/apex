@@ -63,4 +63,15 @@ php artisan test
 
 ## Déploiement Docker
 
-La configuration Docker pour déployer l'application sur Render est présente dans le dépôt. Le service Render, ses variables d'environnement et son stockage persistant doivent encore être configurés séparément. L'image ne lance pas automatiquement les migrations.
+La configuration Docker pour déployer l'application sur Render est présente dans le dépôt. Configure les variables d'environnement et le stockage persistant sur Render. L'image ne lance pas automatiquement les migrations.
+
+## Initialisation de Render
+
+Les migrations créent le schéma, mais pas de compte ni de formations. Pour créer un compte administrateur et les formations exemples avec des sessions ouvertes, configure temporairement `DB_URL` avec l'URL externe de PostgreSQL Render dans ton `.env` local, puis renseigne `BOOTSTRAP_ADMIN_EMAIL` et un `BOOTSTRAP_ADMIN_PASSWORD` d'au moins 8 caractères. Exécute ensuite :
+
+```bash
+php artisan config:clear
+php artisan db:seed --class=ProductionDemoSeeder --force
+```
+
+Ce seeder ne crée pas de faux étudiants, formateurs ou demandes d'inscription. Après l'exécution, restaure la configuration de ta base locale. N'exécute pas le seeder complet `DatabaseSeeder` sur la base de production.
