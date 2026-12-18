@@ -1,62 +1,66 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Apex Formation
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Apex Formation est une plateforme de gestion d'un centre de formation. Elle permet de consulter les formations, de demander une inscription et d'assurer le suivi des étudiants, des séances et des paiements.
 
-## About Laravel
+## Fonctionnalités
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Consultation publique des formations et demande d'inscription.
+- Gestion des formations, des sessions, des étudiants, des formateurs et des demandes d'admission par l'administration.
+- Espace étudiant pour consulter les formations suivies et effectuer les paiements.
+- Espace formateur pour gérer les présences et les évaluations.
+- Paiement en ligne via FedaPay.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Technologies
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.3 et Laravel 13.
+- SQLite ou PostgreSQL.
+- Vite, Tailwind CSS et Alpine.js.
+- FedaPay pour les paiements.
 
-## Docker Deployment
+## Installation locale
 
-Docker configuration for deploying this application to Render has been added to the repository. The Render service still needs to be configured separately.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Prérequis : PHP 8.3, Composer, Node.js et npm.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+SQLite est la base de données par défaut. Pour l'utiliser, crée le fichier de base de données :
 
-## Contributing
+```bash
+touch database/database.sqlite
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Pour PostgreSQL, configure les variables de connexion `DB_*` dans `.env`. Configure également les paramètres `MAIL_*` pour l'envoi de courriels et `FEDAPAY_*` pour les paiements. Ne partage pas et ne committe pas les valeurs secrètes de `.env`.
 
-## Code of Conduct
+Puis prépare la base et les ressources front-end :
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+php artisan migrate
+npm ci
+npm run build
+```
 
-## Security Vulnerabilities
+Lance l'application avec :
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+php artisan serve
+```
 
-## License
+Pour traiter les tâches en arrière-plan, démarre également un worker :
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan queue:work
+```
+
+## Tests
+
+```bash
+php artisan test
+```
+
+## Déploiement Docker
+
+La configuration Docker pour déployer l'application sur Render est présente dans le dépôt. Le service Render, ses variables d'environnement et son stockage persistant doivent encore être configurés séparément. L'image ne lance pas automatiquement les migrations.
