@@ -71,6 +71,12 @@
         </form>
     </div>
 
+    @if ($isRelatedSearch)
+    <p class="mx-auto mb-8 max-w-3xl text-center text-sm text-slate-500" role="status">
+        Aucune correspondance exacte dans les titres. Voici les formations les plus liées à votre recherche.
+    </p>
+    @endif
+
     {{-- Grille des formations --}}
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         @forelse($trainings as $training)
@@ -78,8 +84,13 @@
         @empty
         {{-- État vide si aucune formation n'est enregistrée --}}
         <div class="col-span-full text-center py-20 bg-white rounded-3xl border border-slate-100 shadow-sm">
+            @if ($search !== '')
+            <p class="text-slate-500 text-base font-medium">Aucune formation ne correspond à ces mots-clés.</p>
+            <p class="text-slate-400 text-sm mt-1">Essayez une recherche plus courte ou d’autres termes.</p>
+            @else
             <p class="text-slate-500 text-base font-medium">Aucune session de formation n'est disponible pour le moment.</p>
             <p class="text-slate-400 text-sm mt-1">Revenez un peu plus tard ou contactez-nous directement.</p>
+            @endif
         </div>
         @endforelse
     </div>
