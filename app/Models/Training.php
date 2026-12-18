@@ -2,15 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Enums\TrainingStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use App\Models\TrainingSession;
-use App\Models\User;
-use App\Models\Enrollment;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-
+use Illuminate\Support\Facades\Storage;
 
 class Training extends Model
 {
@@ -27,12 +23,13 @@ class Training extends Model
         ];
     }
 
-
     public function getImageUrlAttribute(): ?string
     {
-        return $this->image
-            ? Storage::disk('public')->url($this->image)
-            : null;
+        if (! $this->image || ! Storage::disk('public')->exists($this->image)) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->image);
     }
 
     protected static function booted(): void

@@ -10,18 +10,10 @@ $nextSession = $training->trainingSessions->first();
     <div>
         {{-- Bannière image avec badge flottant --}}
         <div class="relative h-48 w-full overflow-hidden bg-slate-100">
-            @if($training->image)
-            <img src="{{ $training->image_url }}"
-                alt="{{ $training->title }}"
-                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105">
-            @else
-            <div class="flex h-full w-full items-center justify-center bg-primary/5 text-primary">
-                <svg class="h-10 w-10 opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                    <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                </svg>
-            </div>
-            @endif
+            <x-training-image
+                :training="$training"
+                image-class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
         </div>
 
         {{-- Titre & Description --}}

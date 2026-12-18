@@ -110,13 +110,7 @@
                 <!-- Colonne Droite : Image de bannière -->
                 <div class="lg:col-span-5 order-first lg:order-last">
                     <div class="relative h-48 sm:h-64 lg:h-72 w-full rounded-2xl overflow-hidden border border-slate-200">
-                        @if($training->image)
-                        <img src="{{ $training->image_url }}" alt="{{ $training->title }}" class="w-full h-full object-cover">
-                        @else
-                        <div class="w-full h-full bg-gradient-to-br from-primary via-[#24396b] to-secondary/30 flex items-center justify-center p-6 text-center text-white">
-                            <span class="font-display font-bold text-xl tracking-wide">Apex Training Studio</span>
-                        </div>
-                        @endif
+                        <x-training-image :training="$training" />
                     </div>
                 </div>
 
