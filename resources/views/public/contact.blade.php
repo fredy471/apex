@@ -67,9 +67,10 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <x-input name="name" label="Nom complet" placeholder="Jean Dupont" required />
                     <x-input name="email" type="email" label="Adresse email" placeholder="jean@example.com" required />
+                    <x-input name="number" type="tel" label="Téléphone" placeholder="0153540323" maxlength="10" required />
                 </div>
 
-                <x-input name="subject" label="Sujet" placeholder="Objet de votre message" required />
+                <x-input name="object" label="Sujet" placeholder="Objet de votre message" required />
 
                 <x-textarea name="message" label="Message" placeholder="Votre message..." required />
 

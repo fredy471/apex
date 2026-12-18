@@ -24,10 +24,11 @@ class ContactFormRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'number' => ['required', 'string', 'max:10'],
             'object' => ['required', 'string', 'max:255'],
-            'message' => ['required', 'sring', 'max:2000'],
+            'message' => ['required', 'string', 'max:2000'],
         ];
     }
 
@@ -35,9 +36,11 @@ class ContactFormRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'name.required' => 'Veuillez renseigner votre nom complet.',
             'email.required' => 'Veuillez renseigner votre adresse email.',
             'email.email' => 'Veuillez renseigner une adresse email valide.',
             'number.required' => 'Veuillez renseigner votre numéro de téléphone.',
+            'number.max' => 'Votre numéro de téléphone ne peut pas dépasser 10 caractères.',
             'object.required' => 'Veuillez renseigner l\'objet de votre message.',
             'message.required' => 'Veuillez renseigner le contenu de votre message.',
         ];
@@ -46,10 +49,20 @@ class ContactFormRequest extends FormRequest
     #[Override]
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'email' => strtolower(trim($this->email)),
-            'number' => trim($this->number),
-            'object' => trim($this->object),
-        ]);
+        $normalized = [];
+
+        foreach (['name', 'email', 'number', 'object', 'message'] as $field) {
+            $value = $this->input($field);
+
+            if (is_string($value)) {
+                $normalized[$field] = trim($value);
+            }
+        }
+
+        if (isset($normalized['email'])) {
+            $normalized['email'] = mb_strtolower($normalized['email']);
+        }
+
+        $this->merge($normalized);
     }
 }

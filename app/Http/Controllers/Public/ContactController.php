@@ -3,12 +3,10 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\View\View;
-use App\Models\Contact;
 use App\Http\Requests\Public\ContactFormRequest;
+use App\Models\Contact;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Redirect;
+use Illuminate\View\View;
 
 class ContactController extends Controller
 {
@@ -17,10 +15,11 @@ class ContactController extends Controller
         return view('public.contact');
     }
 
-    public function store(ContactFormRequest  $request): RedirectResponse
+    public function store(ContactFormRequest $request): RedirectResponse
     {
-        $validated = $request->valdiated;
+        $validated = $request->validated();
         Contact::create($validated);
-        return redirect::back()->with('success', 'Votre message a bien été envoyé ! Merci');
+
+        return redirect()->route('contact.create')->with('success', 'Votre message a bien été envoyé ! Merci');
     }
 }
