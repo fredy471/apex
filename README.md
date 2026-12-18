@@ -21,18 +21,9 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
-## Deploying on Render with Docker
+## Docker Deployment
 
-The Docker image builds the Vite assets and runs Laravel through Apache. It does not copy local `.env` files, run database migrations, or include local uploaded files.
-
-1. In the existing Render web service, select the `develop` branch, choose **Docker**, and set the Dockerfile path to `./Dockerfile`. Leave the Docker command empty and set the health check path to `/up`.
-2. Keep the existing `APP_KEY` and database. For a Render PostgreSQL database, set `DB_CONNECTION=pgsql` and `DB_URL` to its **internal database URL**. Do not run `migrate:fresh` or replace the existing database.
-3. Attach a persistent disk to the web service at `/var/www/html/storage/app/public` and set `FILESYSTEM_DISK=public`. Copy any existing uploaded training images to the disk before mounting it; mounting an empty disk hides files at that path.
-4. Configure the existing service environment with `APP_ENV=production`, `APP_DEBUG=false`, and `APP_URL` set to the HTTPS Render URL. Keep the existing mail and FedaPay secrets in Render's environment settings, not in this repository.
-5. To deliver queued emails, create a Render Background Worker from the same branch and Dockerfile with the command `php artisan queue:work --sleep=3 --tries=3 --max-time=3600`. Give it the same database, queue, and mail environment variables as the web service.
-6. To run scheduled tasks, create a Render Cron Job from the same branch and Dockerfile with the command `php artisan schedule:run`, scheduled once per minute.
-
-Back up the existing database before deploying. This image deliberately does not run migrations automatically; apply pending migrations separately with `php artisan migrate --force` only after confirming the backup and migration status.
+Docker configuration for deploying this application to Render has been added to the repository. The Render service still needs to be configured separately.
 
 ## Learning Laravel
 
