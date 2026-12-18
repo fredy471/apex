@@ -27,13 +27,7 @@
             <!-- Image d'illustration -->
             <div class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm">
                 <div class="w-full h-48 rounded-xl bg-slate-100 overflow-hidden border border-slate-200/60 mb-4">
-                    @if($training->image)
-                    <img src="{{ Storage::url($training->image) }}" alt="{{ $training->title }}" class="w-full h-full object-cover">
-                    @else
-                    <div class="w-full h-full flex items-center justify-center text-slate-400 font-bold text-sm">
-                        Apex Training
-                    </div>
-                    @endif
+                    <x-training-image :training="$training" />
                 </div>
 
                 <div class="space-y-3 text-xs">
