@@ -5,7 +5,12 @@ use App\Models\User;
 test('login screen can be rendered', function () {
     $response = $this->get('/login');
 
-    $response->assertStatus(200);
+    $response->assertOk()
+        ->assertSeeInOrder([
+            'Connectez-vous à votre espace pour accéder à vos formations.',
+            'class="hidden md:flex md:w-1/2 bg-primary',
+            'undraw_login_weas.svg',
+        ], false);
 });
 
 test('users can authenticate using the login screen', function () {
