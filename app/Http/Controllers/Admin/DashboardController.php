@@ -2,18 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\EnrollmentStatus;
+use App\Enums\RegistrationRequestStatus;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\View\View;
-use App\Models\TrainingSession;
 use App\Models\Enrollment;
 use App\Models\RegistrationRequest;
-use App\Models\User;
 use App\Models\Training;
-use App\Enums\RegistrationRequestStatus;
-use App\Enums\EnrollmentStatus;
-use Illuminate\Support\Facades\DB;
+use App\Models\TrainingSession;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+use LogicException;
 
 class DashboardController extends Controller
 {
@@ -37,7 +38,7 @@ class DashboardController extends Controller
             ->withCount([
                 'enrollments as enrollments_count' => function ($query) {
                     $query->where('status', EnrollmentStatus::ACTIVE->value);
-                }
+                },
             ])
             ->get()
             ->map(function ($session) {
@@ -58,7 +59,6 @@ class DashboardController extends Controller
             })
             ->take(5);
 
-
         // 2. Dernières inscriptions validées/confirmées
         $recentInscriptions = Enrollment::with(['trainingSession.training', 'student.user'])
             ->where('status', EnrollmentStatus::ACTIVE)
@@ -78,9 +78,15 @@ class DashboardController extends Controller
         $totalTrainings = Training::count();
         $totalSessions = TrainingSession::count();
 
-
-
         // 5. CHART 1 : EVOLUTION MENSUELLE DES INSCRIPTIONS
+
+        $monthExpression = match (DB::getDriverName()) {
+            'pgsql' => "TO_CHAR(COALESCE(enrolled_at, created_at), 'YYYY-MM')",
+            'sqlite' => "strftime('%Y-%m', COALESCE(enrolled_at, created_at))",
+            'mysql', 'mariadb' => "DATE_FORMAT(COALESCE(enrolled_at, created_at), '%Y-%m')",
+            'sqlsrv' => "FORMAT(COALESCE(enrolled_at, created_at), 'yyyy-MM')",
+            default => throw new LogicException('Unsupported database driver for the enrollment chart.'),
+        };
 
         $monthlyEnrollments = Enrollment::query()
             ->where('status', EnrollmentStatus::ACTIVE->value)
@@ -88,9 +94,7 @@ class DashboardController extends Controller
                 DB::raw('COALESCE(enrolled_at, created_at)'),
                 [$startDate, now()->endOfDay()]
             )
-            ->selectRaw(
-                "DATE_FORMAT(COALESCE(enrolled_at, created_at), '%Y-%m') as month"
-            )
+            ->selectRaw("$monthExpression as month")
             ->selectRaw('COUNT(*) as total')
             ->groupBy('month')
             ->pluck('total', 'month');
@@ -112,8 +116,7 @@ class DashboardController extends Controller
         $enrollmentChartLabels = $months->pluck('label')->values();
         $enrollmentChartData = $months->pluck('total')->values();
 
-    
-        // 6. CHART 2 : REPARTITION DES DEMANDES D'INSCRIPTION       
+        // 6. CHART 2 : REPARTITION DES DEMANDES D'INSCRIPTION
         // Comptage de toutes les demandes par statut.
 
         $requestStats = RegistrationRequest::query()
@@ -122,7 +125,7 @@ class DashboardController extends Controller
             ->pluck('total', 'status');
 
         // Les labels et les valeurs sont dans le même ordre.
-        $requestChartLabels = ['En attente','Traitées','Rejetées',];
+        $requestChartLabels = ['En attente', 'Traitées', 'Rejetées'];
 
         $requestChartData = [
             (int) ($requestStats[RegistrationRequestStatus::EN_ATTENTE->value] ?? 0),
@@ -130,7 +133,6 @@ class DashboardController extends Controller
             (int) ($requestStats[RegistrationRequestStatus::REJETEE->value] ?? 0),
         ];
 
-        
         // 7. CHART 3 : APPRENANTS PAR FORMATION
 
         // COUNT DISTINCT évite de compter plusieurs fois
@@ -138,11 +140,11 @@ class DashboardController extends Controller
 
         $studentsByTraining = DB::table('enrollments')
             ->join('training_sessions', 'enrollments.training_session_id', '=', 'training_sessions.id')
-            ->join('trainings','training_sessions.training_id','=','trainings.id')
-            ->where('enrollments.status',EnrollmentStatus::ACTIVE->value)
-            ->select('trainings.id','trainings.title')
+            ->join('trainings', 'training_sessions.training_id', '=', 'trainings.id')
+            ->where('enrollments.status', EnrollmentStatus::ACTIVE->value)
+            ->select('trainings.id', 'trainings.title')
             ->selectRaw('COUNT(DISTINCT enrollments.student_id) as total')
-            ->groupBy('trainings.id','trainings.title')
+            ->groupBy('trainings.id', 'trainings.title')
             ->orderByDesc('total')
             ->get();
 
@@ -152,9 +154,8 @@ class DashboardController extends Controller
 
         $trainingChartData = $studentsByTraining
             ->pluck('total')
-            ->map(fn($total) => (int) $total)
+            ->map(fn ($total) => (int) $total)
             ->values();
-
 
         return view('admin.dashboard', compact(
             'period',
