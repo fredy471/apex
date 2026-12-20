@@ -361,7 +361,7 @@
                     Rejoignez la communauté Apex, bénéficiez d'un accompagnement sur-mesure par des experts et maîtrisez les compétences les plus recherchées du marché.
                 </p>
                 <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-                    <a href="{{route('formations.index')}}" class="w-full sm:w-auto inline-flex items-center justify-center space-x-3 bg-secondary hover:bg-secondary/90 text-white font-display font-semibold px-8 py-4 rounded-full transition-all duration-300 transform hover:-translate-y-0.5">
+                    <a href="{{route('formations.index')}}" class="w-full sm:w-auto inline-flex items-center justify-center space-x-3 bg-secondary hover:bg-secondary/90 text-white font-display font-semibold sm:px-8 sm:py-4  px-6 py-4 rounded-full transition-all duration-300 transform hover:-translate-y-0.5">
                         <span>S'inscrire à une session</span>
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>

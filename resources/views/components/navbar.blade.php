@@ -41,10 +41,10 @@
             class="lg:hidden pb-6 border-t border-slate-200 pt-4 bg-white"
             style="display: none;">
             <div class="flex flex-col gap-1">
-                <a href="#about" class="px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 transition-colors">À propos</a>
-                <a href="#formations" class="px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 transition-colors">Nos formations</a>
-                <a href="#faq" class="px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 transition-colors">FAQ</a>
-                <a href="#contact" class="px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 transition-colors">Contact</a>
+                <a href="{{route('public.about')}}" class="px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 transition-colors">À propos</a>
+                <a href="{{ route('formations.index') }}" class="px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 transition-colors">Nos formations</a>
+                <a href="{{ route('public.faq') }}" class="px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 transition-colors">FAQ</a>
+                <a href="{{ route('contact.create') }}" class="px-3 py-3 text-base font-medium text-slate-800 hover:bg-slate-50 transition-colors">Contact</a>
                 <a href="{{route('login')}}"
                     class=" sm:hidden inline-flex items-center px-12 py-4 text-base font-bold tracking-weider text-white bg-[#375edf] hover:bg-transparent border hover:border-primary hover:text-primary">
                     Connexion
